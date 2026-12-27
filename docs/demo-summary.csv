@@ -1,8 +1,0 @@
-ticker,trades,wins,losses,gross_pnl,commission,closed_pnl,open_pnl,net_pnl
-GAZP,2,0,2,-600,26,-626,0,-626
-LKOH,2,1,1,100,41,59,0,59
-SBER,2,1,1,900,40,860,0,860
-ROSN,2,2,0,1200,35,1165,0,1165
-MOEX,2,2,0,1400,31,1369,0,1369
-YDEX,2,2,0,2000,48,1952,0,1952
-TOTAL,12,8,4,5000,221,4779,0,4779

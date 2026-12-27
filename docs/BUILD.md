@@ -15,8 +15,10 @@ uv run --no-sync python main.py
 For headless tests set `QT_QPA_PLATFORM=offscreen`. To analyze the included example offline, run the following command.
 
 ```sh
-uv run --no-sync python main.py --analyze docs/demo.csv --starting-capital 250000 --output-dir analytics
+uv run --no-sync python main.py --analyze docs/demo-trades.csv --starting-capital 250000 --output-dir analytics
 ```
+
+Run `uv run --no-sync python docs/generate_demo.py` after changing the sample trades. It writes the trade rows, ticker subtotals and grand total from the application’s analysis to [demo.csv](demo.csv) and updates the CSV block in each README. Use [demo-trades.csv](demo-trades.csv) as the input for version 6.1.0, which treats every row as a trade.
 
 ## Desktop packages
 

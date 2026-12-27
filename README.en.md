@@ -19,43 +19,34 @@ Windows builds are unsigned. The Mac app is signed ad hoc and has no Apple notar
 
 ## Try it offline
 
-Choose **Пропустить** (Skip) → **Аналитика файла** (File analysis). Open [demo.csv](docs/demo.csv), enter 250000 as starting capital and click **Рассчитать аналитику** (Analyze).
+### Sample CSV with a summary
 
-### Sample CSV
-
-Each row represents one trade. `gross_pnl` is the full trade result before fees. `commission` is the fee in rubles.
+[demo.csv](docs/demo.csv) contains individual trades (`TRADE`), totals by ticker (`SUBTOTAL`) and a grand total (`TOTAL`). The `net_pnl` column shows the result after fees in rubles.
 
 ```csv
-date,ticker,entry_price,exit_price,gross_pnl,commission
-2026-03-02,SBER,300,306,1200,24
-2026-03-03,MOEX,185,188,600,15
-2026-03-04,LKOH,5900,5840,-600,22
-2026-03-05,GAZP,130,128,-400,14
-2026-03-06,YDEX,4400,4470,1400,28
-2026-03-10,SBER,306,303,-300,16
-2026-03-11,ROSN,420,427,700,17
-2026-03-12,MOEX,188,192,800,16
-2026-03-13,LKOH,5840,5910,700,19
-2026-03-16,YDEX,4470,4500,600,20
-2026-03-17,GAZP,128,127,-200,12
-2026-03-18,ROSN,427,432,500,18
+type,date,ticker,entry_price,exit_price,gross_pnl,commission,net_pnl,trades,wins,losses,win_rate
+TRADE,2026-03-02,SBER,300,306,1200,24,1176,,,,
+TRADE,2026-03-03,MOEX,185,188,600,15,585,,,,
+TRADE,2026-03-04,LKOH,5900,5840,-600,22,-622,,,,
+TRADE,2026-03-05,GAZP,130,128,-400,14,-414,,,,
+TRADE,2026-03-06,YDEX,4400,4470,1400,28,1372,,,,
+TRADE,2026-03-10,SBER,306,303,-300,16,-316,,,,
+TRADE,2026-03-11,ROSN,420,427,700,17,683,,,,
+TRADE,2026-03-12,MOEX,188,192,800,16,784,,,,
+TRADE,2026-03-13,LKOH,5840,5910,700,19,681,,,,
+TRADE,2026-03-16,YDEX,4470,4500,600,20,580,,,,
+TRADE,2026-03-17,GAZP,128,127,-200,12,-212,,,,
+TRADE,2026-03-18,ROSN,427,432,500,18,482,,,,
+SUBTOTAL,,YDEX,,,2000,48,1952,2,2,0,100.00%
+SUBTOTAL,,MOEX,,,1400,31,1369,2,2,0,100.00%
+SUBTOTAL,,ROSN,,,1200,35,1165,2,2,0,100.00%
+SUBTOTAL,,SBER,,,900,40,860,2,1,1,50.00%
+SUBTOTAL,,LKOH,,,100,41,59,2,1,1,50.00%
+SUBTOTAL,,GAZP,,,-600,26,-626,2,0,2,0.00%
+TOTAL,,,,,5000,221,4779,12,8,4,66.67%
 ```
 
-### CSV summary
-
-Of the 12 trades on 2–18 March 2026, 8 were profitable (66.67%) and 4 lost money. Net profit was **₽4,779**, or **1.91%** of the initial ₽250,000.
-
-| Ticker | Trades | Gross | Fees | Closed | Open | Net |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| GAZP | 2 | −600 | 26 | −626 | 0 | −626 |
-| LKOH | 2 | 100 | 41 | +59 | 0 | +59 |
-| SBER | 2 | 900 | 40 | +860 | 0 | +860 |
-| ROSN | 2 | 1,200 | 35 | +1,165 | 0 | +1,165 |
-| MOEX | 2 | 1,400 | 31 | +1,369 | 0 | +1,369 |
-| YDEX | 2 | 2,000 | 48 | +1,952 | 0 | +1,952 |
-| **Total** | **12** | **5,000** | **221** | **+4,779** | **0** | **+4,779** |
-
-All amounts are in rubles. Closed, open and net results already include fees. [Summary CSV](docs/demo-summary.csv)
+To reproduce the results, select **Пропустить** (Skip) → **Аналитика файла** (File analysis). Open the [source trades](docs/demo-trades.csv), enter 250000 as starting capital and select **Рассчитать аналитику** (Analyze).
 
 ![Trade results by instrument for 12 sample trades](docs/analysis.png)
 
