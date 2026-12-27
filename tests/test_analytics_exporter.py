@@ -170,3 +170,19 @@ def test_large_risk_metadata_is_saved_in_lossless_excel_sized_parts(tmp_path):
     restored = orjson.loads("".join(saved["значение"]))
     assert restored["quality"] == risk["quality"]
     assert restored["capital"] == "130135.23"
+
+
+def test_existing_json_keeps_its_contents_and_reserves_the_whole_name(tmp_path, monkeypatch):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 3, 2, 12, tzinfo=tz)
+
+    monkeypatch.setattr("trade_exporter.exporters.analytics.datetime", FixedClock)
+    previous = tmp_path / "analytics_20260302_120000_000000.json"
+    previous.write_bytes(b"{}")
+    workbook, metadata = export_analysis(make_report(), tmp_path)
+    assert previous.read_bytes() == b"{}"
+    assert not previous.with_suffix(".xlsx").exists()
+    assert workbook.stem == metadata.stem == previous.stem + "_2"
+    assert workbook.stat().st_size and metadata.stat().st_size

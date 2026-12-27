@@ -10,6 +10,7 @@ import orjson
 import polars as pl
 
 from trade_exporter.exporters.excel import write_workbook
+from trade_exporter.exporters.paths import reserve_paths
 
 if TYPE_CHECKING:
     from trade_exporter.domain.portfolio import PortfolioReport
@@ -618,7 +619,6 @@ def export_portfolio(report: PortfolioReport, output_dir: str | Path, prefix="po
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     stem = output_dir / f"{prefix}_{stamp}"
-    workbook_path, json_path, html_path = (stem.with_suffix(extension) for extension in (".xlsx", ".json", ".html"))
     comparison = _comparison(report.positions, report.summary.get("base_currency"))
     simple_summary = {key: value for key, value in report.summary.items() if not isinstance(value, (list, dict))}
     if report.summary.get("ledger_complete") is not True or report.summary.get("funding_status") == "missing_inception_funding" or report.summary.get("external_flows_currency_complete") is False:
@@ -724,13 +724,14 @@ def export_portfolio(report: PortfolioReport, output_dir: str | Path, prefix="po
                     {"name": "Короткие позиции (абсолютная стоимость)", "values_range": f"'Структура'!${short_col}$2:${short_col}${end}"},
                 ], "width": 850, "height": 420, "legend_position": "bottom",
             }}
-    write_workbook(workbook_path, sheets, sheet_options=options)
     payload = {
         "kind": "portfolio_snapshot", "version": 1, "summary": report.summary,
         "positions": report.positions.to_dicts(), "allocation": report.allocation.to_dicts(),
         "cash": report.cash.to_dicts(), "flows": report.flows.to_dicts(),
         "period_flows": period_flows.to_dicts() if period_flows is not None else None,
     }
-    json_path.write_bytes(orjson.dumps(payload, default=_json_default, option=orjson.OPT_INDENT_2))
-    html_path.write_text(_html(report, workbook_path.name, json_path.name, comparison), encoding="utf-8")
-    return workbook_path, json_path, html_path
+    with reserve_paths(stem, ".xlsx", ".json", ".html") as (workbook_path, json_path, html_path):
+        write_workbook(workbook_path, sheets, sheet_options=options)
+        json_path.write_bytes(orjson.dumps(payload, default=_json_default, option=orjson.OPT_INDENT_2))
+        html_path.write_text(_html(report, workbook_path.name, json_path.name, comparison), encoding="utf-8")
+        return workbook_path, json_path, html_path

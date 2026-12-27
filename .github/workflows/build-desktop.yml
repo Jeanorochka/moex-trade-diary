@@ -195,7 +195,7 @@ jobs:
               # One-time in-place rename of the existing 6.1.0 downloads.
               # Leave the public tag, release ID and earlier releases untouched.
               if [[ "$tag" == v6.1.0 && "$GITHUB_REPOSITORY" == Jeanorochka/moex-trade-diary &&
-                    "$GITHUB_REF" == refs/heads/main && "$BEFORE" == a8143e525a718311b80232f16edd6be18cbdb182 ]]; then
+                    "$GITHUB_REF" == refs/heads/main && "$BEFORE" == aa6c9a72e7f6c8adb0e18f29e0e9938aaf9221fb ]]; then
                 release="repos/$GH_REPO/releases/499112172"
                 asset="repos/$GH_REPO/releases/assets"
                 gh api "$release" > "$RUNNER_TEMP/previous.json"

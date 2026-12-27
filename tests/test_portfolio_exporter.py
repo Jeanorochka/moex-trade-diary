@@ -198,10 +198,17 @@ def test_empty_portfolio_preserves_schemas_and_contains_no_invalid_charts(tmp_pa
     assert pl.read_excel(workbook, sheet_name="Позиции").height == 0
 
 
-def test_export_names_never_overwrite_existing_portfolio(tmp_path):
+def test_export_names_never_overwrite_existing_portfolio(tmp_path, monkeypatch):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 3, 2, 12, tzinfo=tz)
+
+    monkeypatch.setattr("trade_exporter.exporters.portfolio.datetime", FixedClock)
     value = report()
     first = export_portfolio(value, tmp_path)
     second = export_portfolio(value, tmp_path)
+    assert {path.stem for path in second} == {first[0].stem + "_2"}
     assert set(first).isdisjoint(second)
     assert all(path.exists() for path in (*first, *second))
 

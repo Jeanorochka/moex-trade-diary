@@ -1,4 +1,4 @@
-# Building TradeDiary
+# Building BrokerReport
 
 [Русский](../README.md) · [English](../README.en.md) · [简体中文](../README.zh-CN.md)
 
@@ -35,4 +35,4 @@ Update the project version in `pyproject.toml`, refresh `uv.lock`, and add a new
 
 ## macOS paths
 
-The packaged app reads optional local overrides from `~/Library/Application Support/moex-trade-diary/config.toml` and `.env` in the same folder. It defaults to `~/TradeDiary/exports` for broker reports and `~/TradeDiary/analytics` for command-line file analysis. The GUI can analyze a file without creating a copy. Keep broker credentials out of the checkout and release packages.
+The packaged app reads optional local overrides from `~/Library/Application Support/moex-trade-diary/config.toml` and `.env` in the same folder. It defaults to `~/BrokerReport/exports` for broker reports and `~/BrokerReport/analytics` for command-line file analysis. When upgrading, an existing report directory is reused unless the new directory is present. The GUI can analyze a file without creating a copy. Keep broker credentials out of the checkout and release packages.

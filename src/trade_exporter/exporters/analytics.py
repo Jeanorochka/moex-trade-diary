@@ -9,6 +9,7 @@ import orjson
 import polars as pl
 
 from trade_exporter.exporters.excel import write_workbook
+from trade_exporter.exporters.paths import reserve_paths
 from trade_exporter.exporters.portfolio import portfolio_period_sheet, portfolio_period_sheet_options, risk_sheet, risk_sheet_options
 from trade_exporter.services.analytics import AnalysisReport
 
@@ -133,8 +134,6 @@ def export_analysis(report: AnalysisReport, output_dir: str | Path, prefix="anal
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     stem = output_dir / f"{prefix}_{stamp}"
-    workbook_path = stem.with_suffix(".xlsx")
-    json_path = stem.with_suffix(".json")
     portfolio_period = portfolio_period if portfolio_period is not None else report.summary.get("portfolio_period")
     risk = risk if risk is not None else report.summary.get("risk")
     metadata_summary = report.summary | ({"portfolio_period": portfolio_period} if portfolio_period is not None else {}) | ({"risk": risk} if risk is not None else {})
@@ -258,7 +257,6 @@ def export_analysis(report: AnalysisReport, output_dir: str | Path, prefix="anal
         options["Тикеры"]["charts"] = {
             "K2": _chart(report.by_ticker, "Тикеры", "net_pnl", "После известных комиссий по тикерам" if partial_fees else "Net P&L по тикерам", "bar"),
         }
-    write_workbook(workbook_path, sheets, sheet_options=options)
     payload = {
         "summary": metadata_summary,
         "daily": report.daily.to_dicts(),
@@ -269,5 +267,7 @@ def export_analysis(report: AnalysisReport, output_dir: str | Path, prefix="anal
         payload["basis"] = "stock_fifo_and_reported_futures_variation_margin"
         payload["futures_basis"] = "paid_margin_plus_change_in_pending_margin_including_open_positions"
         payload["results"] = report.trades.to_dicts()
-    json_path.write_bytes(orjson.dumps(payload, default=_json_default, option=orjson.OPT_INDENT_2))
-    return workbook_path, json_path
+    with reserve_paths(stem, ".xlsx", ".json") as (workbook_path, json_path):
+        write_workbook(workbook_path, sheets, sheet_options=options)
+        json_path.write_bytes(orjson.dumps(payload, default=_json_default, option=orjson.OPT_INDENT_2))
+        return workbook_path, json_path
