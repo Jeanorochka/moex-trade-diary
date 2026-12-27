@@ -4,16 +4,18 @@
 
 Выгружайте сделки из Финама, Т-Банка и БКС или откройте готовый файл без подключения к брокеру. В отчёте вы увидите комиссии, результат по каждому инструменту, открытые позиции и динамику сделок.
 
-## Скачать [v6.1.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.1.0)
+В левом верхнем углу любого окна можно выбрать русский, английский или упрощённый китайский. Приложение запомнит выбор и будет создавать отчёты Excel на этом языке.
+
+## Скачать [v6.2.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.2.0)
 
 | Система | Установка |
 | --- | --- |
-| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-arm64.dmg) | Откройте DMG и перетащите BrokerReport в «Программы». |
-| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-x86_64.dmg) | Откройте DMG и перетащите BrokerReport в «Программы». |
-| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Windows-x64.zip) | Распакуйте ZIP и откройте `BrokerReport.exe`. |
-| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Linux-x86_64.tar.gz) | Распакуйте архив и запустите `./BrokerReport`. |
+| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-macOS-arm64.dmg) | Откройте DMG и перетащите BrokerReport в «Программы». |
+| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-macOS-x86_64.dmg) | Откройте DMG и перетащите BrokerReport в «Программы». |
+| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-Windows-x64.zip) | Распакуйте ZIP и откройте `BrokerReport.exe`. |
+| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-Linux-x86_64.tar.gz) | Распакуйте архив и запустите `./BrokerReport`. |
 
-[Контрольные суммы SHA-256](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/SHA256SUMS) · [Все релизы](https://github.com/Jeanorochka/moex-trade-diary/releases) · [Сборка из исходников](docs/BUILD.md)
+[Контрольные суммы SHA-256](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/SHA256SUMS) · [Все релизы](https://github.com/Jeanorochka/moex-trade-diary/releases) · [Сборка из исходников](docs/BUILD.md)
 
 В меню Mac «Об этом Mac» процессоры Apple M1 и новее обозначают Apple Silicon. Версии для Mac подписаны локально и не прошли нотариализацию Apple. Версия для Windows без подписи издателя.
 

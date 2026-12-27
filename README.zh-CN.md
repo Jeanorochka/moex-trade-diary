@@ -2,24 +2,26 @@
 
 [Русский](README.md) · [English](README.en.md) · **简体中文**
 
-可以从 Finam、T-Bank 或 BCS 导出交易记录，也可以直接分析本地 XLSX、CSV 或 TSV 文件。桌面客户端采用俄语界面，可查看手续费、各品种盈亏、未平仓头寸和累计交易盈亏。
+可以从 Finam、T-Bank 或 BCS 导出交易记录，也可以直接分析本地 XLSX、CSV 或 TSV 文件。可查看手续费、各品种盈亏、未平仓头寸和累计交易盈亏。
 
-## [下载 v6.1.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.1.0)
+在任一窗口的左上角可切换至 **简体中文**、**English** 或 **Русский**。应用会记住你的选择，新导出的 Excel 报表也会使用该语言。
+
+## [下载 v6.2.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.2.0)
 
 | 系统 | 安装方式 |
 | --- | --- |
-| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-arm64.dmg) | 打开 DMG，将 BrokerReport 拖入“应用程序”。 |
-| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-x86_64.dmg) | 打开 DMG，将 BrokerReport 拖入“应用程序”。 |
-| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Windows-x64.zip) | 解压 ZIP，双击 `BrokerReport.exe`。 |
-| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Linux-x86_64.tar.gz) | 解压后运行 `./BrokerReport`。 |
+| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-macOS-arm64.dmg) | 打开 DMG，将 BrokerReport 拖入“应用程序”。 |
+| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-macOS-x86_64.dmg) | 打开 DMG，将 BrokerReport 拖入“应用程序”。 |
+| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-Windows-x64.zip) | 解压 ZIP，双击 `BrokerReport.exe`。 |
+| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-Linux-x86_64.tar.gz) | 解压后运行 `./BrokerReport`。 |
 
-[SHA-256 校验值](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/SHA256SUMS) · [从源码构建](docs/BUILD.md)
+[SHA-256 校验值](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/SHA256SUMS) · [从源码构建](docs/BUILD.md)
 
 Windows 版本未签名。Mac 版本采用本地签名，未经 Apple 公证。
 
 ## 离线体验
 
-### Excel 报表示例
+### Excel 报表示例（俄语）
 
 **[下载 Excel 报表](https://github.com/Jeanorochka/moex-trade-diary/raw/refs/heads/main/docs/demo.xlsx)** · [用于重新分析的 JSON 文件](docs/demo.json)
 

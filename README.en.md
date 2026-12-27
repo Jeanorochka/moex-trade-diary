@@ -2,24 +2,26 @@
 
 [Русский](README.md) · **English** · [简体中文](README.zh-CN.md)
 
-Export trades from Finam, T-Bank or BCS, or open a local XLSX, CSV or TSV file. The Russian-language desktop app shows fees, results by instrument, open positions and cumulative trading results.
+Export trades from Finam, T-Bank or BCS, or open a local XLSX, CSV or TSV file. The app shows fees, results by instrument, open positions and cumulative trading results.
 
-## [Download v6.1.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.1.0)
+Choose **English**, **简体中文** or **Русский** in the top left of any window. The app remembers your choice and uses it for new Excel reports.
+
+## [Download v6.2.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.2.0)
 
 | Platform | Installation |
 | --- | --- |
-| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-arm64.dmg) | Open the DMG and drag BrokerReport to Applications. |
-| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-x86_64.dmg) | Open the DMG and drag BrokerReport to Applications. |
-| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Windows-x64.zip) | Extract the ZIP and open `BrokerReport.exe`. |
-| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Linux-x86_64.tar.gz) | Extract the archive and run `./BrokerReport`. |
+| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-macOS-arm64.dmg) | Open the DMG and drag BrokerReport to Applications. |
+| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-macOS-x86_64.dmg) | Open the DMG and drag BrokerReport to Applications. |
+| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-Windows-x64.zip) | Extract the ZIP and open `BrokerReport.exe`. |
+| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/BrokerReport-6.2.0-Linux-x86_64.tar.gz) | Extract the archive and run `./BrokerReport`. |
 
-[SHA-256 checksums](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/SHA256SUMS) · [Build from source](docs/BUILD.md)
+[SHA-256 checksums](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.2.0/SHA256SUMS) · [Build from source](docs/BUILD.md)
 
 Windows builds are unsigned. The Mac app is signed ad hoc and has no Apple notarization.
 
 ## Try it offline
 
-### Sample Excel report
+### Sample Excel report in Russian
 
 **[Download the Excel report](https://github.com/Jeanorochka/moex-trade-diary/raw/refs/heads/main/docs/demo.xlsx)** · [JSON for reopening the report](docs/demo.json)
 
