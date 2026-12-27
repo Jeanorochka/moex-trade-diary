@@ -23,13 +23,22 @@ Windows 版本未签名。Mac 版本采用本地签名，未经 Apple 公证。
 
 **[下载 Excel 报表](https://github.com/Jeanorochka/moex-trade-diary/raw/refs/heads/main/docs/demo.xlsx)** · [用于重新分析的 JSON 文件](docs/demo.json)
 
-BrokerReport 根据 2026 年 3 月 2 日至 18 日的 12 笔模拟交易导出了此报表。初始资金为 250,000 卢布，期间没有入金或出金，期末已全部平仓。
+示例包含 2026 年 3 月 2 日至 18 日的 12 笔模拟交易。初始资金为 250,000 卢布，期间没有入金或出金，期末已全部平仓。
 
-第二页展示了 17 天的收益率、按这段时间折算的年化收益率和 XIRR。最大回撤和风险价值（VaR）均为基于交易结果的估算值。
+在 BrokerReport 中重新分析时，请将 `demo.xlsx` 和 `demo.json` 放在同一文件夹中。
 
-![Excel 报表第二页，包含投资组合指标、年化收益率和各品种盈亏](docs/demo-portfolio.png)
+<details>
+<summary>查看 Excel 报表（4 张截图）</summary>
 
-用 Excel 查看时只需下载 XLSX 文件。要在 BrokerReport 中重新分析，请将 `demo.xlsx` 和 `demo.json` 保存在同一文件夹。点击 **Пропустить**（跳过）→ **Аналитика файла**（文件分析），选择 `demo.xlsx`，然后点击 **Рассчитать аналитику**（开始分析）。
+![交易明细及盈利最高的五笔交易](docs/screenshots/01-trades.png)
+
+![亏损交易、投资组合指标、最大回撤和风险价值（VaR）](docs/screenshots/02-portfolio.png)
+
+![年化收益率、XIRR、各品种盈亏及手续费](docs/screenshots/03-returns.png)
+
+![各品种盈亏柱状图](docs/screenshots/04-chart.png)
+
+</details>
 
 <details>
 <summary>含汇总的 CSV 示例和原始交易记录</summary>

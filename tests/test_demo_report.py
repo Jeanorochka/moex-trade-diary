@@ -40,6 +40,16 @@ def test_demo_portfolio_export_matches_published_example(tmp_path):
 
     for name in generate["READMES"]:
         readme = (ROOT / name).read_text(encoding="utf-8")
-        for file in ("demo.xlsx", "demo.json", "demo-portfolio.png"):
+        for file in ("demo.xlsx", "demo.json"):
             assert f"docs/{file}" in readme
             assert (DOCS / file).is_file()
+        screenshots = [
+            "01-trades.png", "02-portfolio.png", "03-returns.png", "04-chart.png",
+        ]
+        examples = [block.split("</details>", 1)[0] for block in readme.split("<details>")[1:]]
+        gallery, = [block for block in examples if "docs/screenshots/" in block]
+        offset = 0
+        for file in screenshots:
+            link = f"(docs/screenshots/{file})"
+            offset = gallery.index(link, offset) + len(link)
+            assert (DOCS / "screenshots" / file).is_file()

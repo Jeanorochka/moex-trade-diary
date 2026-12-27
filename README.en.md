@@ -23,13 +23,22 @@ Windows builds are unsigned. The Mac app is signed ad hoc and has no Apple notar
 
 **[Download the Excel report](https://github.com/Jeanorochka/moex-trade-diary/raw/refs/heads/main/docs/demo.xlsx)** · [JSON for reopening the report](docs/demo.json)
 
-BrokerReport exported this workbook from 12 simulated trades on 2–18 March 2026. The account started with ₽250,000, had no deposits or withdrawals and ended with all positions closed.
+The example covers 12 simulated trades from 2 to 18 March 2026. Starting capital was ₽250,000. There were no deposits or withdrawals, and all positions were closed.
 
-Page two shows the 17-day return, its annualized equivalent and XIRR. The annualized rate extrapolates the short sample. Drawdown and VaR are estimates based on trading results.
+To reopen the report in BrokerReport, keep `demo.xlsx` and `demo.json` in the same folder.
 
-![Page two of the exported workbook with portfolio metrics, annualized returns and results by instrument](docs/demo-portfolio.png)
+<details>
+<summary>View the Excel report · 4 screenshots</summary>
 
-Excel only needs the XLSX file. To reopen the report in BrokerReport, save `demo.xlsx` and `demo.json` in the same folder. Select **Пропустить** (Skip) → **Аналитика файла** (File analysis), open `demo.xlsx` and click **Рассчитать аналитику** (Analyze).
+![Trade history and the five most profitable trades](docs/screenshots/01-trades.png)
+
+![Losing trades, portfolio metrics, drawdown and VaR](docs/screenshots/02-portfolio.png)
+
+![Annualized return, XIRR, results by instrument and fees](docs/screenshots/03-returns.png)
+
+![Bar chart of results by instrument](docs/screenshots/04-chart.png)
+
+</details>
 
 <details>
 <summary>CSV with subtotals and source trades</summary>

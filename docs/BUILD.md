@@ -24,7 +24,7 @@ Run `uv run --no-sync python docs/generate_demo.py` from the repository root. Th
 
 To verify the export in a packaged build, keep the XLSX and JSON together and run `BrokerReport --analyze docs/demo.xlsx --starting-capital 250000 --output-dir analytics`. The app uses the JSON to recover portfolio data. The CSV alone contains only trades.
 
-After regenerating the workbook, refresh [the preview](demo-portfolio.png) from the second printed page of the XLSX. Check the page layout and the calculated rates before publishing the sample.
+The [four screenshots](screenshots/) show the exported workbook in reading order. Refresh them from the open workbook if the sample data or layout changes.
 
 ## Desktop packages
 
