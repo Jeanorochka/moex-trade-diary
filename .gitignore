@@ -8,3 +8,13 @@ exports/
 analytics/
 build/
 dist/
+
+# Local tooling, private broker data and packaged installers
+.ci-home/
+.env.*
+!.env.example
+broker-tokens.dat
+*.dmg
+*.spec
+*.log
+.DS_Store

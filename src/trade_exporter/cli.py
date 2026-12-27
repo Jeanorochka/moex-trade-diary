@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
 from trade_exporter.brokers.registry import BROKER_NAMES, TOKEN_ENVS, available_brokers, create_broker
-from trade_exporter.config import load_config
+from trade_exporter.config import frozen_config_dir, load_config, report_dir
 from trade_exporter.domain.models import Account
 from trade_exporter.exporters.report import export_report
 from trade_exporter.exporters.excel import ExcelExporter
@@ -26,7 +26,7 @@ from trade_exporter.services.manual_flows import parse_cash_flows
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Расширенный брокерский отчет")
-    default_config = Path(sys.executable).resolve().parent / "config.toml" if getattr(sys, "frozen", False) else "config.toml"
+    default_config = frozen_config_dir() / "config.toml" if getattr(sys, "frozen", False) else "config.toml"
     parser.add_argument("--config", default=default_config)
     parser.add_argument("--broker", choices=available_brokers())
     parser.add_argument("--token", help="API-токен Финама; по умолчанию из F.INVEST_TOKEN")
@@ -163,10 +163,11 @@ def main(argv=None, *, progress=None, broker_token: str | None = None):
     if args.analyze:
         status("Анализ готового файла")
         report = analyze_file(args.analyze, starting_capital=args.starting_capital)
-        return print_analysis(report, args.output_dir or args.analyze.parent / "analytics", load_report_portfolio(args.analyze))
+        destination = args.output_dir or report_dir(Path("analytics"), args.analyze.parent)
+        return print_analysis(report, destination, load_report_portfolio(args.analyze))
 
     if getattr(sys, "frozen", False):
-        load_dotenv(Path(sys.executable).resolve().parent / ".env")
+        load_dotenv(frozen_config_dir() / ".env")
     else:
         load_dotenv()
     cfg = load_config(args.config)
@@ -198,7 +199,7 @@ def main(argv=None, *, progress=None, broker_token: str | None = None):
     else:
         account = choose_account(accounts)
 
-    output_dir = args.output_dir or Path(str(app_cfg.get("output_dir", "exports")))
+    output_dir = args.output_dir or report_dir(Path(str(app_cfg.get("output_dir", "exports"))))
     if args.portfolio:
         if args.starting_capital > 0 and not args.capital_from:
             raise ValueError("Для стартового капитала укажи его дату: --capital-from dd.mm.yy.")

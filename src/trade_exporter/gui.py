@@ -6,13 +6,15 @@ from decimal import Decimal, InvalidOperation, localcontext
 import os
 from pathlib import Path
 import re
+import sys
+from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
 from trade_exporter import cli
 from trade_exporter.brokers.registry import BROKER_NAMES as BROKERS, TOKEN_ENVS, create_broker
-from trade_exporter.config import load_config
+from trade_exporter.config import load_config, report_dir
 
 
 CASH_FLOW_KINDS = {"deposit": "Пополнение", "withdrawal": "Вывод"}
@@ -98,9 +100,7 @@ def build_export_args(
     if "\x00" in raw_output:
         raise ValueError("Укажите корректную папку результатов.")
     output_path = Path(raw_output) if raw_output else Path("exports")
-    if not output_path.is_absolute():
-        output_path = config_path.parent / output_path
-    output_path = output_path.resolve()
+    output_path = report_dir(output_path, config_path.parent).resolve()
     for candidate in (output_path, *output_path.parents):
         if candidate.exists():
             if not candidate.is_dir():
@@ -228,7 +228,7 @@ def export_worker(root_dir: Path, argv: list[str], emit, runner=None, *, token: 
         emit("idle", None)
 
 
-def run_gui(root_dir: Path | None = None) -> None:
+def run_gui(root_dir: Path | None = None, *, self_test: bool = False) -> None:
     try:
         from PySide6.QtCore import QLocale, QTimer
         from PySide6.QtWidgets import QApplication
@@ -242,8 +242,41 @@ def run_gui(root_dir: Path | None = None) -> None:
     existing = QApplication.instance()
     application = existing or QApplication([])
     configure_app(application)
+    if self_test:
+        _check_gui(application)
+        return
     application.report_window = ExportWindow(root_dir)
     application.report_window.show()
     QTimer.singleShot(0, application.report_window.prompt_for_tokens)
     if existing is None:
         application.exec()
+
+
+def _check_gui(application) -> None:
+    """Render the packaged UI without a user's settings or credentials."""
+    from PySide6.QtSvg import QSvgRenderer
+    from trade_exporter.ui.windows import ExportWindow
+
+    for name in ("settings.svg", "chevron.svg"):
+        icon = Path(__file__).parent / "ui" / "icons" / name
+        if not QSvgRenderer(str(icon)).isValid():
+            raise RuntimeError(f"Missing or invalid icon: {name}")
+
+    with TemporaryDirectory(prefix="diary-check-") as directory:
+        root = Path(directory)
+        if getattr(sys, "frozen", False):
+            load_config(root / "config.toml")  # Check the embedded fallback.
+        config = '[app]\ntimezone = "Europe/Moscow"\n'
+        config += "".join(f'[{name}]\ntoken_env = "DIARY_OFFLINE_TEST"\n' for name in BROKERS)
+        (root / "config.toml").write_text(config, encoding="utf-8")
+        window = ExportWindow(root, token_path=root / "tokens.dat")
+        try:
+            window.show()
+            window.open_analysis()
+            application.processEvents()
+            for widget in (window, window.analysis_window):
+                if not widget.isVisible() or widget.grab().isNull():
+                    raise RuntimeError("Could not display the desktop interface")
+        finally:
+            window.close()
+            application.processEvents()

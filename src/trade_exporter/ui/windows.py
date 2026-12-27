@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from trade_exporter import gui
+from trade_exporter.config import report_dir
 from trade_exporter.services.file_analysis import analysis_worker
 from trade_exporter.token_store import load_tokens, save_tokens
 from trade_exporter.ui.charts import AssetChart, ResultChart
@@ -452,8 +453,7 @@ class ExportWindow(_JobWindow):
         if selected is None:
             selected = str(config.get("app", {}).get("broker", "auto")).strip().lower()
         destination = Path(str(config.get("app", {}).get("output_dir", "exports")))
-        if not destination.is_absolute():
-            destination = self.root_dir / destination
+        destination = report_dir(destination, self.root_dir)
         central = QWidget()
         self._set_window_content(central)
         shell = QHBoxLayout(central)
@@ -897,7 +897,7 @@ class AnalysisWindow(_JobWindow):
         self.controls = [self.file_path, self.browse_button, self.capital, self.start_button]
 
     def _browse(self):
-        chosen, _ = QFileDialog.getOpenFileName(self, "Выберите отчёт", self.file_path.text() or str(self.root_dir / "exports"), "Отчёты (*.xlsx *.csv *.tsv)")
+        chosen, _ = QFileDialog.getOpenFileName(self, "Выберите отчёт", self.file_path.text() or str(report_dir(Path("exports"), self.root_dir)), "Отчёты (*.xlsx *.csv *.tsv)")
         if chosen:
             self.file_path.setText(chosen)
 
@@ -912,8 +912,7 @@ class AnalysisWindow(_JobWindow):
             raw = self.capital.text().strip()
             capital = gui._positive_decimal(raw, "Укажите положительный начальный капитал или оставьте поле пустым.") if raw else Decimal(0)
             path = Path(self.file_path.text().strip().strip('"')).expanduser()
-            if not path.is_absolute():
-                path = self.root_dir / path
+            path = report_dir(path, self.root_dir)
             if not path.is_file():
                 raise ValueError("Выберите существующий файл для анализа.")
         except ValueError as error:

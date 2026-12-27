@@ -1,81 +1,203 @@
-name: Build desktop binaries
+name: TradeDiary desktop
 
 on:
   push:
     branches: [main, bcs-desktop]
+    tags: ['v[0-9]*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a new version after all four packages pass
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: desktop-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      number: ${{ steps.meta.outputs.number }}
+      release: ${{ steps.meta.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate version, tag and release notes
+        id: meta
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.publish }}
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          notes="docs/releases/v$version.md"
+          release=false
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+            release=true
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED" == true ]]; then
+              release=true
+            elif [[ "$GITHUB_EVENT_NAME" == push && -s "$notes" ]] &&
+                 git diff --name-only --diff-filter=A HEAD^ HEAD -- "$notes" | grep -Fxq "$notes"; then
+              release=true
+            fi
+          fi
+          if [[ "$release" == true ]]; then
+            [[ -f "$notes" && -s "$notes" && ! -L "$notes" ]]
+          fi
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: ubuntu-22.04
-            target: linux-x64
-            executable: moex-trade-diary
-            platform-options: ''
-          - runner: windows-latest
-            target: windows-x64
-            executable: moex-trade-diary.exe
-            platform-options: '--hide-console hide-early'
+            target: Linux-x86_64
+            extension: tar.gz
+            architecture: x64
+          - runner: windows-2022
+            target: Windows-x64
+            extension: zip
+            architecture: x64
+          - runner: macos-26
+            target: macOS-arm64
+            extension: dmg
+            architecture: arm64
+          - runner: macos-15-intel
+            target: macOS-x86_64
+            extension: dmg
+            architecture: x64
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONIOENCODING: utf-8
+      PYTHONUTF8: '1'
+      UV_PYTHON_DOWNLOADS: never
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v7
-      - name: Install Linux Qt system libraries
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.architecture }}
+      - name: Install Linux Qt libraries
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 \
             libxcb-shape0 libxcb-icccm4 libxcb-keysyms1 xvfb xauth xdotool
-      - name: Install project and test dependencies
-        run: uv sync --locked --extra dev --python 3.12
-      - name: Run tests
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --disable-pip-version-check uv==0.13.10
+          uv sync --locked --extra dev --python 3.12
+      - name: Run unit and interface tests
         run: uv run --no-sync python -m pytest
-      - name: Install bundler
-        run: uv pip install "pyinstaller==6.21.0"
-      - name: Build executable
-        run: >-
-          uv run --no-sync python -m PyInstaller --noconfirm --clean --onefile
-          --name moex-trade-diary --paths src --python-option "X utf8"
-          --add-data "config.toml:."
-          --add-data "src/trade_exporter/ui/icons:trade_exporter/ui/icons"
-          --hidden-import PySide6.QtSvg
-          --collect-all polars --collect-all polars_runtime_32
-          --collect-all orjson --collect-all primp --collect-all fastexcel
-          --collect-all xlsxturbo --collect-data tzdata
-          ${{ matrix.platform-options }} main.py
-      - name: Smoke test executable
+      - name: Exercise Keychain on the hosted Mac with a disposable test item
+        if: runner.os == 'macOS'
         shell: bash
         run: |
-          ./dist/${{ matrix.executable }} --help
-          printf '%s\n' 'date,ticker,entry_price,exit_price,gross_pnl,commission' '2026-01-01,AAA,10,12,20,2' > smoke.csv
-          ./dist/${{ matrix.executable }} --analyze smoke.csv --output-dir smoke-export
-          compgen -G 'smoke-export/*.xlsx' > /dev/null
-          compgen -G 'smoke-export/*.json' > /dev/null
-      - name: Verify the bundled Linux window
+          uv run --no-sync python - <<'PYTHON'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from trade_exporter.token_store import load_tokens, save_tokens
+
+          with TemporaryDirectory() as temp:
+              path = Path(temp) / "settings" / "test.dat"
+              try:
+                  for value in ("synthetic-first", "synthetic-second"):
+                      save_tokens(path, {"test": value})
+                      assert value.encode() not in path.read_bytes()
+                      assert load_tokens(path) == {"test": value}
+              finally:
+                  if path.exists():
+                      save_tokens(path, {})
+              assert load_tokens(path) == {}
+          PYTHON
+      - name: Build, test launch and check XLSX and JSON export
+        run: |
+          uv pip install pyinstaller==6.21.0
+          uv run --no-sync python packaging/desktop.py
+      - name: Verify the Linux desktop window
         if: runner.os == 'Linux'
         run: |
           xvfb-run -a bash -ec '
-            QT_QPA_PLATFORM=xcb ./dist/moex-trade-diary &
+            QT_QPA_PLATFORM=xcb ./dist/TradeDiary &
             pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
-            timeout 30s xdotool search --sync --onlyvisible --name "Расширенный брокерский отчет"
+            timeout 45s xdotool search --sync --onlyvisible --name "Расширенный брокерский отчет"
           '
-      - name: Preserve Linux executable permissions
-        if: runner.os == 'Linux'
-        run: tar -czf dist/moex-trade-diary-linux-x64.tar.gz -C dist moex-trade-diary
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: moex-trade-diary-${{ matrix.target }}
-          path: dist/${{ runner.os == 'Linux' && 'moex-trade-diary-linux-x64.tar.gz' || matrix.executable }}
+          name: package-${{ matrix.target }}
+          path: dist/TradeDiary-${{ needs.version.outputs.number }}-${{ matrix.target }}.${{ matrix.extension }}
+          compression-level: 0
           if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.release == 'true' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: packages
+      - name: Verify assets and publish a single release
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.number }}
+        shell: bash
+        run: |
+          tag="v$VERSION"
+          files=(
+            "TradeDiary-$VERSION-macOS-arm64.dmg"
+            "TradeDiary-$VERSION-macOS-x86_64.dmg"
+            "TradeDiary-$VERSION-Windows-x64.zip"
+            "TradeDiary-$VERSION-Linux-x86_64.tar.gz"
+          )
+          for file in "${files[@]}"; do
+            [[ -f "$file" && -s "$file" && ! -L "$file" ]]
+          done
+          sha256sum "${files[@]}" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          gh api "repos/$GH_REPO/contents/docs/releases/$tag.md?ref=$GITHUB_SHA" \
+            -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/notes.md"
+          for file in "${files[@]}" SHA256SUMS; do
+            grep -Fq "/releases/download/$tag/$file)" "$RUNNER_TEMP/notes.md"
+          done
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fqx "refs/tags/$tag" <<< "$refs"; then
+            tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+            [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "Tag already belongs to a different commit" >&2; exit 1; }
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release already exists. Preserving its assets."
+              exit 0
+            fi
+          fi
+          gh release create "$tag" "${files[@]}" SHA256SUMS \
+            --target "$GITHUB_SHA" --title "TradeDiary $VERSION · macOS, Windows, Linux" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$tag" --json assets,url --jq '{url, files: [.assets[].name]}'

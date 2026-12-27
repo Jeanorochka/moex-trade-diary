@@ -248,7 +248,7 @@ wheels = [
 
 [[package]]
 name = "trade-exporter"
-version = "2.5.1"
+version = "6.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastexcel" },
