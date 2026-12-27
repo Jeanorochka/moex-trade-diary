@@ -230,18 +230,19 @@ def export_worker(root_dir: Path, argv: list[str], emit, runner=None, *, token: 
 
 def run_gui(root_dir: Path | None = None, *, self_test: bool = False) -> None:
     try:
-        from PySide6.QtCore import QLocale, QTimer
+        from PySide6.QtCore import QSettings, QTimer
         from PySide6.QtWidgets import QApplication
     except ImportError as error:
         raise RuntimeError("Установите зависимости интерфейса: uv sync --locked") from error
+    from trade_exporter.ui.language import languages
     from trade_exporter.ui.theme import configure_app
     from trade_exporter.ui.windows import ExportWindow
 
     root_dir = Path(root_dir).resolve() if root_dir is not None else Path(__file__).resolve().parents[2]
-    QLocale.setDefault(QLocale(QLocale.Language.Russian, QLocale.Country.Russia))
     existing = QApplication.instance()
     application = existing or QApplication([])
     configure_app(application)
+    languages().initialize(None if self_test else QSettings("Jeanorochka", "BrokerReport"))
     if self_test:
         _check_gui(application)
         return
@@ -273,10 +274,16 @@ def _check_gui(application) -> None:
         try:
             window.show()
             window.open_analysis()
-            application.processEvents()
-            for widget in (window, window.analysis_window):
-                if not widget.isVisible() or widget.grab().isNull():
-                    raise RuntimeError("Could not display the desktop interface")
+            from trade_exporter.i18n import tr
+            for code in ("en", "zh-CN", "ru"):
+                picker = window.language_box
+                picker.setCurrentIndex(picker.findData(code))
+                application.processEvents()
+                for widget in (window, window.analysis_window):
+                    if not widget.isVisible() or widget.grab().isNull():
+                        raise RuntimeError("Could not display the desktop interface")
+                    if widget.language_box.currentData() != code or tr("Расширенный брокерский отчет") not in widget.windowTitle():
+                        raise RuntimeError(f"Could not switch the desktop interface to {code}")
         finally:
             window.close()
             application.processEvents()

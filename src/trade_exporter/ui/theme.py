@@ -4,7 +4,10 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QPalette
-from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QVBoxLayout
+
+from trade_exporter.i18n import language
+from trade_exporter.ui.language import TextButton, TextLabel
 
 
 TITLE = "Расширенный брокерский отчет"
@@ -98,7 +101,7 @@ def configure_app(application):
 
 
 def label(text, kind=None, wrap=False):
-    widget = QLabel(text)
+    widget = TextLabel(text)
     if kind:
         widget.setObjectName(kind)
     widget.setWordWrap(wrap)
@@ -107,7 +110,7 @@ def label(text, kind=None, wrap=False):
 
 
 def button(text, callback, primary=False):
-    widget = QPushButton(text)
+    widget = TextButton(text)
     if primary:
         widget.setObjectName("Primary")
     widget.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -132,10 +135,13 @@ def number(value, percent=False, digits=2):
     if value is None:
         return "—"
     if isinstance(value, (date, datetime)):
-        return value.strftime("%d.%m.%Y")
+        return value.strftime("%d.%m.%Y" if language() == "ru" else "%Y-%m-%d")
     if isinstance(value, (Decimal, int, float)) and not isinstance(value, bool):
         amount = Decimal(str(value)) * (100 if percent else 1)
-        return f"{amount:,.{digits}f}".replace(",", " ").replace(".", ",") + ("%" if percent else "")
+        formatted = f"{amount:,.{digits}f}"
+        if language() == "ru":
+            formatted = formatted.replace(",", " ").replace(".", ",")
+        return formatted + ("%" if percent else "")
     return str(value)
 
 

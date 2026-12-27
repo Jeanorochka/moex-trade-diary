@@ -91,18 +91,24 @@ def smoke_test(program, work):
     source = work / "sample.csv"
     source.write_text("date,ticker,entry_price,exit_price,gross_pnl,commission\n"
                       "2026-01-01,AAA,10,12,20,2\n", encoding="utf-8")
-    reports = work / "reports"
-    for args in (["--help"], ["--self-test"], ["--analyze", source, "--output-dir", reports]):
+
+    def run(*args):
         print(f"Testing {program.name} {args[0]}", flush=True)
         subprocess.run([program, *args], env=env, cwd=work, check=True,
                        timeout=120, stdin=subprocess.DEVNULL)
-    workbook, = reports.glob("*.xlsx")
-    sidecar, = reports.glob("*.json")
-    with zipfile.ZipFile(workbook) as archive:
-        if "xl/workbook.xml" not in archive.namelist() or archive.testzip() is not None:
-            raise RuntimeError("Invalid XLSX export")
-    if not json.loads(sidecar.read_bytes()):
-        raise RuntimeError("Empty JSON export")
+
+    run("--help")
+    run("--self-test")
+    for language, sheet in (("ru", "Отчёт"), ("en", "Report"), ("zh-CN", "报表")):
+        reports = work / language
+        run("--analyze", source, "--language", language, "--output-dir", reports)
+        workbook, = reports.glob("*.xlsx")
+        sidecar, = reports.glob("*.json")
+        with zipfile.ZipFile(workbook) as archive:
+            if archive.testzip() is not None or sheet not in archive.read("xl/workbook.xml").decode():
+                raise RuntimeError(f"Invalid XLSX export for {language}")
+        if not json.loads(sidecar.read_bytes()):
+            raise RuntimeError("Empty JSON export")
 
 
 def package_mac(version, work):

@@ -5,6 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QToolTip, QWidget
 
+from trade_exporter.i18n import language, tr
 from trade_exporter.ui.theme import GREEN, GRID, INK, MUTED, PURPLE, RED, SURFACE, number
 
 
@@ -39,7 +40,7 @@ class AssetChart(QWidget):
         self.hits = []
         if not self.rows:
             painter.setPen(QColor(MUTED))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "Нет результатов по активам")
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, tr("Нет результатов по активам"))
             painter.end()
             return
         low, high, step = bounds([float(row[3]) for row in self.rows if row[3] is not None])
@@ -71,8 +72,13 @@ class AssetChart(QWidget):
                 painter.drawText(QRectF(right + 12, y, 108, 28), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, number(total))
             else:
                 painter.setPen(QColor(MUTED))
-                painter.drawText(QRectF(right + 10, y, 110, 28), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, "Нет оценки")
-            self.hits.append((QRectF(0, y, self.width(), 32), f"{ticker}\nЗакрыто: {number(realized)} {self.currency}\nОткрыто: {number(opened)} {self.currency}\nИтого: {number(total)} {self.currency}"))
+                painter.drawText(QRectF(right + 10, y, 110, 28), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, tr("Нет оценки"))
+            tooltip = tr(
+                "{ticker}\nЗакрыто: {realized} {currency}\nОткрыто: {opened} {currency}\nИтого: {total} {currency}",
+                ticker=ticker, realized=number(realized), opened=number(opened),
+                total=number(total), currency=self.currency,
+            )
+            self.hits.append((QRectF(0, y, self.width(), 32), tooltip))
         painter.end()
 
     def mouseMoveEvent(self, event):
@@ -103,7 +109,7 @@ class ResultChart(QWidget):
         self.points = []
         if not self.rows:
             painter.setPen(QColor(MUTED))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "В файле нет истории сделок")
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, tr("В файле нет истории сделок"))
             painter.end()
             return
         low, high, step = bounds([float(value) for _, value in self.rows])
@@ -142,7 +148,7 @@ class ResultChart(QWidget):
         for index in sorted({0, len(self.rows) // 2, len(self.rows) - 1}):
             point = self.points[index]
             x = min(max(point.x() - 45, left - 25), right - 70)
-            painter.drawText(QRectF(x, bottom + 12, 90, 24), Qt.AlignmentFlag.AlignCenter, self.rows[index][0].strftime("%d.%m.%y"))
+            painter.drawText(QRectF(x, bottom + 12, 90, 24), Qt.AlignmentFlag.AlignCenter, self.rows[index][0].strftime("%d.%m.%y" if language() == "ru" else "%Y-%m-%d"))
         painter.end()
 
     def mouseMoveEvent(self, event):
@@ -153,4 +159,4 @@ class ResultChart(QWidget):
         if index and abs(x_values[index - 1] - event.position().x()) < abs(x_values[index] - event.position().x()):
             index -= 1
         day, value = self.rows[index]
-        QToolTip.showText(event.globalPosition().toPoint(), f"{day:%d.%m.%Y}\nРезультат сделок: {number(value)}", self)
+        QToolTip.showText(event.globalPosition().toPoint(), tr("{date}\nРезультат сделок: {value}", date=number(day), value=number(value)), self)

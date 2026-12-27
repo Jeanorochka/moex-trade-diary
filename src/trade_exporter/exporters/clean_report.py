@@ -1,4 +1,5 @@
 from decimal import Decimal
+from functools import partial
 from math import ceil, floor, log10
 from pathlib import Path
 from tempfile import TemporaryFile
@@ -7,15 +8,21 @@ from zipfile import ZipFile
 
 import polars as pl
 
+from trade_exporter.i18n import language
+from trade_exporter.report_text import REPORT_TITLES, report_label
 from trade_exporter.services.report_view import report_metrics, report_rows
 
 
-SHEET = "Отчёт"
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 MONEY_FORMAT = "#,##0.00"
 
 
 def clean_report(analysis, portfolio, summary, dates):
+    code = language()
+    sheet_name, report_title = REPORT_TITLES[code]
+    tr = partial(report_label, code)
+    date_format = "dd.mm.yyyy" if code == "ru" else "yyyy-mm-dd"
+    date_style = {} if code == "ru" else {"align_horizontal": "left"}
     closed, opened, best, worst, assets, gross, currency = report_rows(analysis, portfolio, summary)
     cells, merged, heights, breaks = {}, [], {}, []
     row = 1
@@ -60,8 +67,9 @@ def clean_report(analysis, portfolio, summary, dates):
         height(22)
 
     def results(text, rows, open_section=False):
-        section(text)
-        header = ("дата", "тикер", "вход", "сейчас" if open_section else "выход / сейчас" if text in {"лучшие 5", "худшие 5"} else "выход", f"финрез, {currency}")
+        section(tr(text))
+        exit_label = "сейчас" if open_section else "выход / сейчас" if text in {"лучшие 5", "худшие 5"} else "выход"
+        header = (tr("дата"), tr("тикер"), tr("вход"), tr(exit_label), tr("финрез, {}").format(currency))
         headers(header)
         if not rows:
             for column in "ABCDE":
@@ -72,7 +80,7 @@ def clean_report(analysis, portfolio, summary, dates):
             if page_height + 20 > 725:
                 height(0)
                 headers(header)
-            cell("A", item.day, "dd.mm.yyyy")
+            cell("A", item.day, date_format, **date_style)
             cell("B", item.ticker, font_color="#247C72" if item.opened else ink)
             cell("C", item.entry, "0.00######")
             cell("D", item.exit, "0.00######")
@@ -81,28 +89,29 @@ def clean_report(analysis, portfolio, summary, dates):
 
     def metric_rows(rows):
         for label, value, format_code in rows:
-            merged.append((f"A{row}:D{row}", label, {"font_name": "Calibri", "font_size": 10, "font_color": ink, "align_vertical": "center", "border": True, "border_color": "#CBD5E1"}))
+            merged.append((f"A{row}:D{row}", tr(label), {"font_name": "Calibri", "font_size": 10, "font_color": ink, "align_vertical": "center", "border": True, "border_color": "#CBD5E1"}))
             cell("E", Decimal(str(value)) if value is not None else None, format_code, bold=True)
             height(21)
 
-    title("Расширенный брокерский отчет", True)
-    title(f"{dates[0]:%d.%m.%Y} — {dates[1]:%d.%m.%Y}")
+    title(report_title, True)
+    period_format = "%d.%m.%Y" if code == "ru" else "%Y-%m-%d"
+    title(" — ".join(day.strftime(period_format) for day in dates))
     if summary.get("result_complete") is False:
-        title("Торговый результат рассчитан по неполным данным")
+        title(tr("Торговый результат рассчитан по неполным данным"))
     results("сделки, до комиссий" if gross else "сделки", closed)
     if opened:
         results("открытые позиции", opened, True)
     results("лучшие 5", best)
     results("худшие 5", worst)
     metrics, extrapolation = report_metrics(summary, portfolio)
-    section(f"показатели портфеля, {currency}", minimum=25 + 10 + len(metrics) * 21)
+    section(tr("показатели портфеля, {}").format(currency), minimum=25 + 10 + len(metrics) * 21)
     metric_rows(metrics)
-    section("экстраполяция", minimum=79)
+    section(tr("экстраполяция"), minimum=79)
     metric_rows(extrapolation)
     charts = {}
     if assets:
-        section(f"результат по активам, {currency}", minimum=min(725, 57 + len(assets) * 20))
-        headers(("", "тикер", "закрыто", "открыто", "итого"))
+        section(tr("результат по активам, {}").format(currency), minimum=min(725, 57 + len(assets) * 20))
+        headers(("", tr("тикер"), tr("закрыто"), tr("открыто"), tr("итого")))
         start = row
         for ticker, realized, unrealized, total in assets:
             cell("A", None)
@@ -121,9 +130,10 @@ def clean_report(analysis, portfolio, summary, dates):
         metric_rows([(commission_label, summary.get("commission") if summary.get("trading_history_loaded") is not False else None, MONEY_FORMAT)])
         space()
         charts[f"A{row}"] = {
-            "type": "bar", "title": "закрытый + открытый результат" + (", до комиссий" if gross else ""),
-            "categories_range": f"'{SHEET}'!$B${start}:$B${end}",
-            "values_range": f"'{SHEET}'!$E${start}:$E${end}",
+            "type": "bar",
+            "title": tr("закрытый + открытый результат, до комиссий" if gross else "закрытый + открытый результат"),
+            "categories_range": f"'{sheet_name}'!$B${start}:$B${end}",
+            "values_range": f"'{sheet_name}'!$E${start}:$E${end}",
             "width": 620, "height": chart_height, "show_legend": False,
         }
         for _ in range(ceil(chart_height / (20 * 4 / 3))):
@@ -134,7 +144,7 @@ def clean_report(analysis, portfolio, summary, dates):
         "freeze_panes": (4, 0), "column_widths": {0: 13, 1: 24, 2: 15, 3: 15, 4: 18},
         "cells": cells, "merged_ranges": merged, "row_heights": heights, "charts": charts,
     }
-    return {SHEET: frame}, {SHEET: options}, row - 1, sorted(set(breaks))
+    return {sheet_name: frame}, {sheet_name: options}, row - 1, sorted(set(breaks))
 
 
 def set_print_layout(path, last_row, breaks):
@@ -172,12 +182,13 @@ def set_print_layout(path, last_row, breaks):
                     data = ET.tostring(sheet, encoding="utf-8", xml_declaration=True)
                 elif info.filename == "xl/workbook.xml":
                     workbook = ET.fromstring(data)
+                    sheet_name = workbook.find(f"{tag('sheets')}/{tag('sheet')}").get("name")
                     names = workbook.find(tag("definedNames"))
                     if names is None:
                         names = ET.Element(tag("definedNames"))
                         sheets = workbook.find(tag("sheets"))
                         workbook.insert(list(workbook).index(sheets) + 1, names)
-                    for name, value in (("_xlnm.Print_Area", f"'{SHEET}'!$A$1:$E${last_row}"), ("_xlnm.Print_Titles", f"'{SHEET}'!$1:$2")):
+                    for name, value in (("_xlnm.Print_Area", f"'{sheet_name}'!$A$1:$E${last_row}"), ("_xlnm.Print_Titles", f"'{sheet_name}'!$1:$2")):
                         ET.SubElement(names, tag("definedName"), {"name": name, "localSheetId": "0"}).text = value
                     data = ET.tostring(workbook, encoding="utf-8", xml_declaration=True)
                 elif info.filename.startswith("xl/charts/chart") and info.filename.endswith(".xml"):

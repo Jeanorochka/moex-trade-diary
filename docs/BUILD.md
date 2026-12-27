@@ -18,6 +18,12 @@ For headless tests set `QT_QPA_PLATFORM=offscreen`. To analyze the included exam
 uv run --no-sync python main.py --analyze docs/demo-trades.csv --starting-capital 250000 --output-dir analytics
 ```
 
+The desktop app remembers the language selected in the top left of any window. CLI commands default to Russian independently of that preference. Pass `--language en` or `--language zh-CN` for English or Simplified Chinese. For example, to export the full demo with portfolio metrics in English, run
+
+```sh
+uv run --no-sync python main.py --language en --analyze docs/demo.xlsx --output-dir analytics
+```
+
 ## Refresh the example
 
 Run `uv run --no-sync python docs/generate_demo.py` from the repository root. The script analyzes [demo-trades.csv](demo-trades.csv), generates the CSV preview and calls the desktop exporter for [demo.xlsx](demo.xlsx) and [demo.json](demo.json). Only the broker snapshot is simulated. The account starts with ₽250,000, has no external flows and ends with all positions closed. Risk estimates use daily trading results.

@@ -16,6 +16,7 @@ from trade_exporter.config import frozen_config_dir, load_config, report_dir
 from trade_exporter.domain.models import Account
 from trade_exporter.exporters.report import export_report
 from trade_exporter.exporters.excel import ExcelExporter
+from trade_exporter.i18n import LANGUAGES, language, tr, using_language
 from trade_exporter.services.analytics import analyze_file, load_report_portfolio
 from trade_exporter.services.export_service import ExportTradeHistory
 from trade_exporter.services.finam_service import execute_finam
@@ -25,44 +26,58 @@ from trade_exporter.services.manual_flows import parse_cash_flows
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="Расширенный брокерский отчет")
+    # Select the language before argparse renders --help or validation errors.
+    selector = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    selector.add_argument("--language", choices=tuple(LANGUAGES), default=language(), help="Русский / English / 简体中文")
+    options, _ = selector.parse_known_args(argv)
+    with using_language(options.language):
+        return _parse_args(argv, selector)
+
+
+def _parse_args(argv, selector):
+    parser = argparse.ArgumentParser(
+        parents=[selector], description=tr("Расширенный брокерский отчет"), add_help=False,
+    )
+    parser.add_argument("-h", "--help", action="help", help={
+        "ru": "Показать справку", "en": "Show this help", "zh-CN": "显示帮助",
+    }[language()])
     default_config = frozen_config_dir() / "config.toml" if getattr(sys, "frozen", False) else "config.toml"
     parser.add_argument("--config", default=default_config)
     parser.add_argument("--broker", choices=available_brokers())
-    parser.add_argument("--token", help="API-токен Финама; по умолчанию из F.INVEST_TOKEN")
+    parser.add_argument("--token", help=tr("API-токен Финама; по умолчанию из F.INVEST_TOKEN"))
     parser.add_argument("--account-id")
     parser.add_argument("--from", dest="date_from", help="dd.mm.yy")
     parser.add_argument("--to", dest="date_to", help="dd.mm.yy")
     analysis = parser.add_mutually_exclusive_group()
-    analysis.add_argument("--analyze", type=Path, metavar="DIARY", help="Анализ готового Excel без API брокера")
-    analysis.add_argument("--analytics", action="store_true", help="Аналитика и графики после выгрузки")
-    analysis.add_argument("--portfolio", action="store_true", help="Текущий портфель, переоценка позиций и доходность с учётом денежных потоков")
-    parser.add_argument("--output-dir", type=Path, help="Каталог результатов")
-    parser.add_argument("--starting-capital", default="0", help="Начальный капитал для относительных метрик")
-    parser.add_argument("--capital-from", help="Дата стартового капитала для текущего портфеля, dd.mm.yy")
-    parser.add_argument("--cash-flow-mode", choices=("auto", "manual"), default="auto", help="Внешние движения: из брокера или полный ручной журнал")
-    parser.add_argument("--cash-flow", action="append", default=[], metavar="DATE:AMOUNT", help="Ручное движение dd.mm.yyyy:+1000 или dd.mm.yyyy:-500; повторяется для каждой операции")
+    analysis.add_argument("--analyze", type=Path, metavar="DIARY", help=tr("Анализ готового Excel без API брокера"))
+    analysis.add_argument("--analytics", action="store_true", help=tr("Аналитика и графики после выгрузки"))
+    analysis.add_argument("--portfolio", action="store_true", help=tr("Текущий портфель, переоценка позиций и доходность с учётом денежных потоков"))
+    parser.add_argument("--output-dir", type=Path, help=tr("Каталог результатов"))
+    parser.add_argument("--starting-capital", default="0", help=tr("Начальный капитал для относительных метрик"))
+    parser.add_argument("--capital-from", help=tr("Дата стартового капитала для текущего портфеля, dd.mm.yy"))
+    parser.add_argument("--cash-flow-mode", choices=("auto", "manual"), default="auto", help=tr("Внешние движения: из брокера или полный ручной журнал"))
+    parser.add_argument("--cash-flow", action="append", default=[], metavar="DATE:AMOUNT", help=tr("Ручное движение dd.mm.yyyy:+1000 или dd.mm.yyyy:-500; повторяется для каждой операции"))
     args = parser.parse_args(argv)
     try:
         args.starting_capital = Decimal(args.starting_capital)
     except ArithmeticError:
-        parser.error("Начальный капитал должен быть числом.")
+        parser.error(tr("Начальный капитал должен быть числом."))
     if not args.starting_capital.is_finite() or args.starting_capital < 0:
-        parser.error("Начальный капитал должен быть конечным неотрицательным числом.")
+        parser.error(tr("Начальный капитал должен быть конечным неотрицательным числом."))
     try:
         args.manual_cash_flows = parse_cash_flows(args.cash_flow)
     except ValueError as error:
-        parser.error(str(error))
+        parser.error(tr(str(error)))
     if args.cash_flow and args.cash_flow_mode != "manual":
-        parser.error("Для ручных движений выбери --cash-flow-mode manual.")
+        parser.error(tr("Для ручных движений выбери --cash-flow-mode manual."))
     if args.cash_flow_mode == "manual" and args.starting_capital <= 0:
-        parser.error("Для ручных движений нужен положительный стартовый капитал.")
+        parser.error(tr("Для ручных движений нужен положительный стартовый капитал."))
     if args.analyze and (args.cash_flow_mode != "auto" or args.cash_flow):
-        parser.error("Ручные движения задаются при выгрузке портфеля; --analyze сохраняет журнал из исходного файла.")
+        parser.error(tr("Ручные движения задаются при выгрузке портфеля; --analyze сохраняет журнал из исходного файла."))
     if args.analyze and any((args.broker, args.token, args.account_id, args.date_from, args.date_to, args.capital_from)):
-        parser.error("--analyze анализирует файл целиком; параметры брокера и дат к нему не применяются.")
+        parser.error(tr("--analyze анализирует файл целиком; параметры брокера и дат к нему не применяются."))
     if args.portfolio and (args.date_from or args.date_to):
-        parser.error("--portfolio получает текущую оценку; исторические даты относятся к выгрузке сделок.")
+        parser.error(tr("--portfolio получает текущую оценку; исторические даты относятся к выгрузке сделок."))
     return args
 
 
@@ -89,15 +104,15 @@ def parse_day(value: str, tz):
 def choose_account(accounts: list[Account]) -> Account:
     if not accounts:
         raise RuntimeError("Нет доступных счетов.")
-    print("\nДоступные счета:\n")
+    print(tr("\nДоступные счета:\n"))
     for i, account in enumerate(accounts, 1):
         tail = account.id[-6:] if account.id else "------"
         print(f"{i}. {account.name} | {account.account_type} | ...{tail}")
     while True:
-        raw = input("\nВыбери номер счета: ").strip()
+        raw = input(tr("\nВыбери номер счета: ")).strip()
         if raw.isdigit() and 1 <= int(raw) <= len(accounts):
             return accounts[int(raw) - 1]
-        print("Нужен номер счета из списка.")
+        print(tr("Нужен номер счета из списка."))
 
 
 def choose_broker(args, cfg):
@@ -121,12 +136,12 @@ def choose_broker(args, cfg):
     if not candidates:
         variables = ", ".join(f"{TOKEN_ENVS[name]} ({BROKER_NAMES[name]})" for name in available_brokers())
         raise RuntimeError(f"Не найден токен. Укажи один из токенов в .env: {variables}.")
-    print("\nНайдены токены нескольких брокеров:")
+    print(tr("\nНайдены токены нескольких брокеров:"))
     for index, name in enumerate(candidates, 1):
-        print(f"{index}. {BROKER_NAMES[name]}")
+        print(f"{index}. {tr(BROKER_NAMES[name])}")
     while True:
         try:
-            answer = input("Выбери брокера: ").strip().lower()
+            answer = input(tr("Выбери брокера: ")).strip().lower()
         except (EOFError, OSError) as error:
             choices = " или ".join(f"--broker {name}" for name in candidates)
             raise RuntimeError(f"Найдено несколько токенов. Укажи {choices}.") from error
@@ -134,7 +149,7 @@ def choose_broker(args, cfg):
             return answer
         if answer.isdigit() and 1 <= int(answer) <= len(candidates):
             return candidates[int(answer) - 1]
-        print("Нужен номер брокера из списка.")
+        print(tr("Нужен номер брокера из списка."))
 
 
 def print_analysis(report, output_dir, portfolio_report=None):
@@ -158,8 +173,19 @@ def print_portfolio(broker, account, output_dir, *, report=None, **options):
 
 
 def main(argv=None, *, progress=None, broker_token: str | None = None):
-    status = progress or (lambda message: None)
     args = parse_args(argv)
+    with using_language(args.language):
+        try:
+            return _execute(args, progress=progress, broker_token=broker_token)
+        except (ValueError, RuntimeError) as error:
+            # Interactive callers show errors in the current window language.
+            if argv is not None or progress is not None or language() == "ru":
+                raise
+            raise SystemExit(tr(str(error))) from None
+
+
+def _execute(args, *, progress, broker_token):
+    status = progress or (lambda message: None)
     if args.analyze:
         status("Анализ готового файла")
         report = analyze_file(args.analyze, starting_capital=args.starting_capital)
@@ -182,7 +208,7 @@ def main(argv=None, *, progress=None, broker_token: str | None = None):
         broker_settings["token"] = args.token
     if broker_token is not None:
         broker_settings["token"] = broker_token
-    print(f"Брокер: {BROKER_NAMES[broker_name]}")
+    print(tr(f"Брокер: {BROKER_NAMES[broker_name]}"))
     status(f"Подключение: {BROKER_NAMES[broker_name]}")
     broker = create_broker(broker_name, broker_settings)
     tz = ZoneInfo(str(app_cfg.get("timezone", "Europe/Moscow")))
@@ -213,8 +239,8 @@ def main(argv=None, *, progress=None, broker_token: str | None = None):
             progress=progress,
         )
 
-    date_from = args.date_from or input("С даты (dd.mm.yy): ").strip()
-    date_to = args.date_to or input("По дату (dd.mm.yy): ").strip()
+    date_from = args.date_from or input(tr("С даты (dd.mm.yy): ")).strip()
+    date_to = args.date_to or input(tr("По дату (dd.mm.yy): ")).strip()
     period_from = parse_day(date_from, tz)
     last_day = parse_day(date_to, tz)
     if last_day < period_from:
@@ -269,7 +295,7 @@ def export_selected_period(
             )
         except Exception:
             if portfolio_report is not None:
-                print("Торговую детализацию выгрузить не удалось. Сохраняю отдельно подготовленную оценку портфеля.")
+                print(tr("Торговую детализацию выгрузить не удалось. Сохраняю отдельно подготовленную оценку портфеля."))
                 print_portfolio(broker, account, output_dir, report=portfolio_report, progress=progress, source_report_dir=source_dir)
             raise
     else:
@@ -288,7 +314,7 @@ def export_selected_period(
             use_case.execute(account, period_from, period_to_exclusive, write_output=False)
         except Exception:
             if portfolio_report is not None:
-                print("Торговую детализацию выгрузить не удалось. Сохраняю подготовленную оценку портфеля.")
+                print(tr("Торговую детализацию выгрузить не удалось. Сохраняю подготовленную оценку портфеля."))
                 print_portfolio(broker, account, output_dir, report=portfolio_report, progress=progress, source_report_dir=source_dir)
             raise
         report = use_case.analysis_report

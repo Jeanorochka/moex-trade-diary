@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
 )
 
 from trade_exporter import gui
+from trade_exporter.i18n import language, tr, using_language
+from trade_exporter.ui.language import AmountEdit, LanguageBox, languages
 from trade_exporter.config import report_dir
 from trade_exporter.services.file_analysis import analysis_worker
 from trade_exporter.token_store import load_tokens, save_tokens
@@ -25,9 +27,7 @@ from trade_exporter.ui.theme import INK, MUTED, TITLE, button, card, label, numb
 def _date_edit(day):
     widget = QDateEdit(QDate(day.year, day.month, day.day))
     widget.setCalendarPopup(True)
-    widget.setDisplayFormat("dd.MM.yyyy")
-    widget.setLocale(QLocale(QLocale.Language.Russian, QLocale.Country.Russia))
-    return widget #
+    return widget
 
 
 def _field(text, widget):
@@ -87,8 +87,10 @@ class _WindowBar(QFrame):
         self.setObjectName("WindowBar")
         self.setFixedHeight(32)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 1, 0)
+        layout.setContentsMargins(6, 0, 1, 0)
         layout.setSpacing(0)
+        window.language_box = LanguageBox()
+        layout.addWidget(window.language_box)
         layout.addStretch()
 
         controls = []
@@ -96,8 +98,7 @@ class _WindowBar(QFrame):
         if state_controls:
             minimize = button("", window.showMinimized)
             minimize.setIcon(_window_icon([(4, 10, 12, 10)]))
-            minimize.setAccessibleName("Свернуть")
-            minimize.setToolTip("Свернуть")
+            self.minimize = minimize
             self.maximize = button("", self._toggle_maximum)
             self._maximize_icon = _window_icon([
                 (4, 4, 12, 4), (12, 4, 12, 12), (12, 12, 4, 12), (4, 12, 4, 4),
@@ -110,8 +111,9 @@ class _WindowBar(QFrame):
             controls.extend((minimize, self.maximize))
         close = button("", window.close)
         close.setIcon(_window_icon([(4, 4, 12, 12), (12, 4, 4, 12)]))
-        close.setAccessibleName("Закрыть")
-        close.setToolTip("Закрыть")
+        self.close_button = close
+        languages().changed.connect(self._translate_controls)
+        self._translate_controls()
         controls.append(close)
 
         for control in controls:
@@ -133,8 +135,17 @@ class _WindowBar(QFrame):
             QPushButton#WindowControl:focus, QPushButton#WindowClose:focus { border-color: #765E99; }
         """)
 
+    @Slot()
+    def _translate_controls(self):
+        self.close_button.setAccessibleName(tr("Закрыть"))
+        self.close_button.setToolTip(tr("Закрыть"))
+        if self.maximize is not None:
+            self.minimize.setAccessibleName(tr("Свернуть"))
+            self.minimize.setToolTip(tr("Свернуть"))
+            self.set_maximized(self.window().isMaximized())
+
     def set_maximized(self, maximized):
-        name = "Восстановить" if maximized else "Развернуть"
+        name = tr("Восстановить" if maximized else "Развернуть")
         self.maximize.setAccessibleName(name)
         self.maximize.setToolTip(name)
         self.maximize.setIcon(self._restore_icon if maximized else self._maximize_icon)
@@ -237,7 +248,6 @@ class _BrokerTokensDialog(QDialog):
         self.first_launch = False
         self.requested_broker = None
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
-        self.setWindowTitle("Токены брокеров")
         self.setMinimumWidth(440)
         self.setObjectName("BrokerTokensDialog")
         self.setStyleSheet("QDialog#BrokerTokensDialog { border: 1px solid #34394B; }")
@@ -256,9 +266,8 @@ class _BrokerTokensDialog(QDialog):
         for name, title in gui.BROKERS.items():
             field = QLineEdit()
             field.setEchoMode(QLineEdit.EchoMode.Password)
-            field.setPlaceholderText("Вставьте API токен")
             self.fields[name] = field
-            form.addRow(title, field)
+            form.addRow(label(title), field)
         layout.addLayout(form)
         self.error = label("", "Error", True)
         layout.addWidget(self.error)
@@ -271,6 +280,14 @@ class _BrokerTokensDialog(QDialog):
         save_button.setDefault(True)
         actions.addWidget(save_button)
         layout.addLayout(actions)
+        languages().changed.connect(self._translate)
+        self._translate()
+
+    @Slot()
+    def _translate(self):
+        self.setWindowTitle(tr("Токены брокеров"))
+        for field in self.fields.values():
+            field.setPlaceholderText(tr("Вставьте API токен"))
 
     def open_settings(self, tokens, *, first_launch, broker, read_failed):
         self.first_launch = first_launch
@@ -313,10 +330,12 @@ class _Task(QThread):
     def __init__(self, function, arguments, parent):
         super().__init__(parent)
         self.function, self.arguments = function, arguments
+        self.language = language()
 
     def run(self):
         try:
-            self.function(*self.arguments, self.event.emit)
+            with using_language(self.language):
+                self.function(*self.arguments, self.event.emit)
         except (Exception, SystemExit) as error:
             self.event.emit("error", gui._redact(error))
 
@@ -428,7 +447,6 @@ class ExportWindow(_JobWindow):
         self.accounts, self.cash_flows = [], []
         self.analysis_window = None
         self.result_path = None
-        self.setWindowTitle(TITLE)
         self.resize(1000, 700)
         self.setMinimumSize(860, 640)
         config_error = None
@@ -494,8 +512,6 @@ class ExportWindow(_JobWindow):
         header.addWidget(heading, 0, 1)
         self.settings_button = button("", self._show_token_settings)
         self.settings_button.setObjectName("TokenSettings")
-        self.settings_button.setAccessibleName("Настройки токенов")
-        self.settings_button.setToolTip("Настройки токенов")
         icon_size = QSize(17, 17)
         self.settings_button.setIcon(_settings_icon(icon_size))
         self.settings_button.setIconSize(icon_size)
@@ -513,7 +529,6 @@ class ExportWindow(_JobWindow):
         self.broker_box.currentIndexChanged.connect(self._broker_changed)
         self.load_button = button("Загрузить счета", self._load_accounts)
         self.account_box = QComboBox()
-        self.account_box.setPlaceholderText("Сначала загрузите счета")
         connection = QGridLayout()
         connection.setHorizontalSpacing(12)
         connection.addWidget(_field("Брокер", self.broker_box), 0, 0)
@@ -523,8 +538,7 @@ class ExportWindow(_JobWindow):
         form.addLayout(connection)
         self.first = _date_edit(today.replace(month=1, day=1))
         self.last = _date_edit(today)
-        self.capital = QLineEdit()
-        self.capital.setPlaceholderText("Например, 130 000")
+        self.capital = AmountEdit()
         dates = QGridLayout()
         dates.setHorizontalSpacing(12)
         dates.addWidget(_field("Дата начала", self.first), 0, 0)
@@ -551,11 +565,10 @@ class ExportWindow(_JobWindow):
         self.flow_kind_box = QComboBox()
         for kind, text in gui.CASH_FLOW_KINDS.items():
             self.flow_kind_box.addItem(text, kind)
-        self.flow_amount = QLineEdit()
-        self.flow_amount.setPlaceholderText("Сумма")
+        self.flow_amount = AmountEdit()
         self.add_flow_button = button("Добавить", self._add_cash_flow)
         manual.addWidget(_row(self.flow_date, self.flow_kind_box, self.flow_amount, self.add_flow_button))
-        self.flow_table, self.flow_model = table(("Дата", "Операция", "Сумма"))
+        self.flow_table, self.flow_model = table(("Дата", "Операция", "Сумма"), text_columns=(1,))
         self.flow_table.setMaximumHeight(150)
         self.flow_table.setMinimumHeight(105)
         manual.addWidget(self.flow_table)
@@ -586,10 +599,32 @@ class ExportWindow(_JobWindow):
         shell.addWidget(scroll, 1)
         self.controls = [self.broker_box, self.account_box, self.load_button, self.first, self.last, self.capital, self.output, self.folder_button, self.cash_flow_mode, self.start_button]
         self.controls.append(self.settings_button)
+        languages().changed.connect(self._translate)
+        self._translate()
         self._broker_changed()
         self._cash_flow_mode_changed()
         if config_error:
             self._error(config_error)
+
+    @Slot()
+    def _translate(self):
+        self.setWindowTitle(tr(TITLE))
+        self.settings_button.setAccessibleName(tr("Настройки токенов"))
+        self.settings_button.setToolTip(tr("Настройки токенов"))
+        self.account_box.setPlaceholderText(tr("Сначала загрузите счета"))
+        self.capital.setPlaceholderText(tr("Например, 130 000"))
+        self.flow_amount.setPlaceholderText(tr("Сумма"))
+        self.broker_box.setItemText(0, tr("Выберите брокера"))
+        for name, title in gui.BROKERS.items():
+            self.broker_box.setItemText(self.broker_box.findData(name), tr(title))
+        for kind, title in gui.CASH_FLOW_KINDS.items():
+            self.flow_kind_box.setItemText(self.flow_kind_box.findData(kind), tr(title))
+        self.cash_flow_mode.setItemText(1, tr("Ввести вручную"))
+        self._update_auto_label()
+        for widget in (self.first, self.last, self.flow_date):
+            widget.setLocale(QLocale())
+            widget.calendarWidget().setLocale(QLocale())
+            widget.setDisplayFormat("dd.MM.yyyy" if language() == "ru" else "yyyy-MM-dd")
 
     def _single_token_broker(self):
         configured = [name for name in gui.BROKERS if self.tokens.get(name)]
@@ -666,8 +701,11 @@ class ExportWindow(_JobWindow):
     def _broker_changed(self):
         self.accounts = []
         self.account_box.clear()
+        self._update_auto_label()
+
+    def _update_auto_label(self):
         auto_label = "Данные о движениях недоступны" if self.broker_box.currentData() == "bcs" else "Из данных брокера"
-        self.cash_flow_mode.setItemText(0, auto_label)
+        self.cash_flow_mode.setItemText(0, tr(auto_label))
 
     def _cash_flow_mode_changed(self):
         manual = self.cash_flow_mode.currentData() == "manual"
@@ -682,7 +720,7 @@ class ExportWindow(_JobWindow):
         if self.busy or self.cash_flow_mode.currentData() != "manual":
             return
         try:
-            flow = gui._manual_cash_flow({"date": self.flow_date.date().toString("dd.MM.yyyy"), "kind": self.flow_kind_box.currentData(), "amount": self.flow_amount.text()}, self.first.date().toPython(), self.last.date().toPython())
+            flow = gui._manual_cash_flow({"date": self.flow_date.date().toString("dd.MM.yyyy"), "kind": self.flow_kind_box.currentData(), "amount": self.flow_amount.normalized()}, self.first.date().toPython(), self.last.date().toPython())
         except ValueError as error:
             self._error(error)
             return
@@ -717,7 +755,7 @@ class ExportWindow(_JobWindow):
         self._job(worker, (self.root_dir, name))
 
     def _choose_folder(self):
-        chosen = QFileDialog.getExistingDirectory(self, "Папка результатов", self.output.text())
+        chosen = QFileDialog.getExistingDirectory(self, tr("Папка результатов"), self.output.text())
         if chosen:
             self.output.setText(chosen)
 
@@ -726,7 +764,7 @@ class ExportWindow(_JobWindow):
         index = self.account_box.currentIndex()
         account_id = self.accounts[index].id if 0 <= index < len(self.accounts) else ""
         try:
-            argv = gui.build_export_args(self.broker_box.currentData(), account_id, self.first.date().toString("dd.MM.yyyy"), self.last.date().toString("dd.MM.yyyy"), self.capital.text(), self.output.text(), self.config_path, today=datetime.now(self.timezone).date(), cash_flow_mode=self.cash_flow_mode.currentData(), cash_flows=self.cash_flows)
+            argv = gui.build_export_args(self.broker_box.currentData(), account_id, self.first.date().toString("dd.MM.yyyy"), self.last.date().toString("dd.MM.yyyy"), self.capital.normalized(), self.output.text(), self.config_path, today=datetime.now(self.timezone).date(), cash_flow_mode=self.cash_flow_mode.currentData(), cash_flows=self.cash_flows)
         except ValueError as error:
             self._error(error)
             return
@@ -810,7 +848,6 @@ class AnalysisWindow(_JobWindow):
         super().__init__()
         self.root_dir = Path(root_dir or Path.cwd())
         self.analysis = None
-        self.setWindowTitle("Аналитика файла · " + TITLE)
         self.resize(1060, 800)
         self.setMinimumSize(860, 660)
         central = QWidget()
@@ -822,12 +859,10 @@ class AnalysisWindow(_JobWindow):
         body.addWidget(label("Портфель в цифрах", "Heading"))
         source, source_layout = card()
         self.file_path = QLineEdit()
-        self.file_path.setPlaceholderText("Путь к Excel, CSV или TSV")
         self.file_path.returnPressed.connect(self.analyze)
         self.browse_button = button("Выбрать файл…", self._browse)
         source_layout.addWidget(_row(self.file_path, self.browse_button))
-        self.capital = QLineEdit()
-        self.capital.setPlaceholderText("Из отчёта, если указан")
+        self.capital = AmountEdit()
         self.capital.setMaximumWidth(260)
         self.start_button = button("Рассчитать аналитику", self.analyze, True)
         source_layout.addWidget(_row(_field("Начальный капитал, необязательно", self.capital), self.start_button))
@@ -872,9 +907,8 @@ class AnalysisWindow(_JobWindow):
         trade_layout = QVBoxLayout(trade_page)
         trade_layout.setContentsMargins(16, 16, 16, 16)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Найти тикер или сделку…")
         trade_layout.addWidget(self.search)
-        self.trade_table, self.trade_model = table(("Дата", "Тикер", "Статус", "Вход", "Выход / Сейчас", "Финрез"), profit_columns=(5,), price_columns=(3, 4))
+        self.trade_table, self.trade_model = table(("Дата", "Тикер", "Статус", "Вход", "Выход / Сейчас", "Финрез"), profit_columns=(5,), price_columns=(3, 4), text_columns=(2,))
         self.search.textChanged.connect(self.trade_model.filter)
         trade_layout.addWidget(self.trade_table)
         self.tabs.addTab(trade_page, "Сделки и позиции")
@@ -883,21 +917,37 @@ class AnalysisWindow(_JobWindow):
         self.leader_models = []
         for heading in ("Лучшие 5", "Худшие 5"):
             frame, layout = card(heading)
-            view, model = table(("Тикер", "Статус", "Финрез"), profit_columns=(2,), stretch_column=0)
+            view, model = table(("Тикер", "Статус", "Финрез"), profit_columns=(2,), stretch_column=0, text_columns=(1,))
             view.setSortingEnabled(False)
             layout.addWidget(view)
             leaders_layout.addWidget(frame)
             self.leader_models.append(model)
         self.tabs.addTab(leaders, "Лидеры")
-        self.metric_table, self.metric_model = table(("Показатель", "Значение", "Единица"), stretch_column=0)
+        self.metric_table, self.metric_model = table(("Показатель", "Значение", "Единица"), stretch_column=0, text_columns=(0, 2))
         self.tabs.addTab(self.metric_table, "Показатели")
         dashboard.addWidget(self.tabs, 1)
         body.addWidget(self.dashboard, 1)
         self.dashboard.hide()
         self.controls = [self.file_path, self.browse_button, self.capital, self.start_button]
+        self.tab_titles = tuple(self.tabs.tabText(i) for i in range(self.tabs.count()))
+        languages().changed.connect(self._translate)
+        self._translate()
+
+    @Slot()
+    def _translate(self):
+        self.setWindowTitle(tr("Аналитика файла · " + TITLE))
+        self.file_path.setPlaceholderText(tr("Путь к Excel, CSV или TSV"))
+        self.capital.setPlaceholderText(tr("Из отчёта, если указан"))
+        self.search.setPlaceholderText(tr("Найти тикер или сделку…"))
+        for index, title in enumerate(self.tab_titles):
+            self.tabs.setTabText(index, tr(title))
+        if self.analysis is not None:
+            self._refresh_summary(self.analysis)
+        self.asset_chart.update()
+        self.result_chart.update()
 
     def _browse(self):
-        chosen, _ = QFileDialog.getOpenFileName(self, "Выберите отчёт", self.file_path.text() or str(report_dir(Path("exports"), self.root_dir)), "Отчёты (*.xlsx *.csv *.tsv)")
+        chosen, _ = QFileDialog.getOpenFileName(self, tr("Выберите отчёт"), self.file_path.text() or str(report_dir(Path("exports"), self.root_dir)), tr("Отчёты (*.xlsx *.csv *.tsv)"))
         if chosen:
             self.file_path.setText(chosen)
 
@@ -909,7 +959,7 @@ class AnalysisWindow(_JobWindow):
         self.empty.show()
         self.empty.setText("Выберите файл отчёта для анализа.")
         try:
-            raw = self.capital.text().strip()
+            raw = self.capital.normalized()
             capital = gui._positive_decimal(raw, "Укажите положительный начальный капитал или оставьте поле пустым.") if raw else Decimal(0)
             path = Path(self.file_path.text().strip().strip('"')).expanduser()
             path = report_dir(path, self.root_dir)
@@ -934,12 +984,12 @@ class AnalysisWindow(_JobWindow):
     def show_analysis(self, result):
         self.analysis = result
         self.succeeded = True
-        self.status.setText(f"{result.path.name} · {len(result.trades)} строк сделок и позиций · {result.currency}")
+        self.status.setText(
+            "{filename} · {count} строк сделок и позиций · {currency}",
+            filename=result.path.name, count=len(result.trades), currency=result.currency,
+        )
         self.file_path.setText(str(result.path))
-        for index, (widget, values) in enumerate(zip(self.cards, result.cards)):
-            widget.display(*values, result.currency, colored=not (result.portfolio_period and index == 0))
-        self.quality.setText(" ".join(result.quality))
-        self.quality.setVisible(bool(result.quality))
+        self._refresh_summary(result)
         self.asset_chart.set_data(result.assets, result.currency)
         self.result_chart.set_data(result.daily)
         self.search.clear()
@@ -956,3 +1006,9 @@ class AnalysisWindow(_JobWindow):
         self.metric_model.replace(metrics)
         self.empty.hide()
         self.dashboard.show()
+
+    def _refresh_summary(self, result):
+        for index, (widget, values) in enumerate(zip(self.cards, result.cards)):
+            widget.display(*values, result.currency, colored=not (result.portfolio_period and index == 0))
+        self.quality.setText(" ".join(tr(message) for message in result.quality))
+        self.quality.setVisible(bool(result.quality))

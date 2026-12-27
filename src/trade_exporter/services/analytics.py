@@ -12,6 +12,7 @@ import orjson
 import polars as pl
 
 from trade_exporter.domain.models import ClosedTrade
+from trade_exporter.report_text import REPORT_TITLES
 from trade_exporter.services.performance import validate_portfolio_period
 
 
@@ -294,16 +295,31 @@ def analyze_trades(
     return analyze_frame(pl.DataFrame(records, schema=schema), starting_capital)
 
 
+def _is_report(workbook):
+    sheets = workbook.sheet_names
+    if sheets == ["Отчёт"]:
+        return True  # Preserve older Russian exports regardless of their heading.
+    if len(sheets) != 1:
+        return False
+    # A user-supplied table called "Report" must still work without a JSON file.
+    for name, title in REPORT_TITLES.values():
+        if sheets[0] == name:
+            cell = workbook.load_sheet(0, header_row=None, use_columns=[0], n_rows=1).to_polars()
+            return not cell.is_empty() and cell.item(0, 0) == title
+    return False
+
+
 def load_diary(path: str | Path) -> pl.DataFrame:
     path = Path(path)
     if not path.is_file():
         raise ValueError(f"Файл не найден: {path}")
     try:
         if path.suffix.lower() == ".xlsx":
-            sheets = fastexcel.read_excel(path).sheet_names
+            workbook = fastexcel.read_excel(path)
+            sheets = workbook.sheet_names
             if not sheets:
                 raise ValueError("В книге нет листов")
-            if sheets == ["Отчёт"]:
+            if _is_report(workbook):
                 payload = _clean_payload(path)
                 return pl.DataFrame(payload["results"]) if payload["results"] else pl.DataFrame(schema=TRADE_SCHEMA)
             if "Результаты" in sheets:
@@ -346,7 +362,7 @@ def analyze_file(
     else:
         report = analyze_frame(frame, starting_capital)
     path = Path(path)
-    if path.suffix.lower() == ".xlsx" and fastexcel.read_excel(path).sheet_names == ["Отчёт"]:
+    if path.suffix.lower() == ".xlsx" and _is_report(fastexcel.read_excel(path)):
         payload = _clean_payload(path)
         saved = dict(payload["summary"])
         period = saved.get("portfolio_period")
@@ -473,7 +489,7 @@ def _clean_payload(path):
 
 def load_report_portfolio(path):
     path = Path(path)
-    if path.suffix.lower() != ".xlsx" or fastexcel.read_excel(path).sheet_names != ["Отчёт"]:
+    if path.suffix.lower() != ".xlsx" or not _is_report(fastexcel.read_excel(path)):
         return None
     payload = _clean_payload(path).get("portfolio")
     if payload is None:
