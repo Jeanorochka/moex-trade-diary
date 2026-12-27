@@ -1,4 +1,4 @@
-name: TradeDiary desktop
+name: BrokerReport desktop
 
 on:
   push:
@@ -138,7 +138,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           xvfb-run -a bash -ec '
-            QT_QPA_PLATFORM=xcb ./dist/TradeDiary &
+            QT_QPA_PLATFORM=xcb ./dist/BrokerReport &
             pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             timeout 45s xdotool search --sync --onlyvisible --name "Расширенный брокерский отчет"
@@ -146,7 +146,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ matrix.target }}
-          path: dist/TradeDiary-${{ needs.version.outputs.number }}-${{ matrix.target }}.${{ matrix.extension }}
+          path: dist/BrokerReport-${{ needs.version.outputs.number }}-${{ matrix.target }}.${{ matrix.extension }}
           compression-level: 0
           if-no-files-found: error
 
@@ -167,16 +167,17 @@ jobs:
         working-directory: packages
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.number }}
         shell: bash
         run: |
           tag="v$VERSION"
           files=(
-            "TradeDiary-$VERSION-macOS-arm64.dmg"
-            "TradeDiary-$VERSION-macOS-x86_64.dmg"
-            "TradeDiary-$VERSION-Windows-x64.zip"
-            "TradeDiary-$VERSION-Linux-x86_64.tar.gz"
+            "BrokerReport-$VERSION-macOS-arm64.dmg"
+            "BrokerReport-$VERSION-macOS-x86_64.dmg"
+            "BrokerReport-$VERSION-Windows-x64.zip"
+            "BrokerReport-$VERSION-Linux-x86_64.tar.gz"
           )
           for file in "${files[@]}"; do
             [[ -f "$file" && -s "$file" && ! -L "$file" ]]
@@ -191,6 +192,40 @@ jobs:
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
           if grep -Fqx "refs/tags/$tag" <<< "$refs"; then
             if gh release view "$tag" >/dev/null 2>&1; then
+              # One-time in-place rename of the existing 6.1.0 downloads.
+              # Leave the public tag, release ID and earlier releases untouched.
+              if [[ "$tag" == v6.1.0 && "$GITHUB_REPOSITORY" == Jeanorochka/moex-trade-diary &&
+                    "$GITHUB_REF" == refs/heads/main && "$BEFORE" == a8143e525a718311b80232f16edd6be18cbdb182 ]]; then
+                release="repos/$GH_REPO/releases/499112172"
+                asset="repos/$GH_REPO/releases/assets"
+                gh api "$release" > "$RUNNER_TEMP/previous.json"
+                jq -e '(.tag_name == "v6.1.0") and (.immutable == false) and
+                  (.name == "TradeDiary 6.1.0 · macOS, Windows, Linux") and
+                  ([.assets[].id] | sort == [949953753,949953756,949953757,949953758,949953760])' \
+                  "$RUNNER_TEMP/previous.json" >/dev/null
+                cp SHA256SUMS SHA256SUMS.next
+                gh release upload "$tag" "${files[@]}" SHA256SUMS.next
+                gh api "$release" > "$RUNNER_TEMP/updated.json"
+                for file in "${files[@]}" SHA256SUMS.next; do
+                  hash=$(sha256sum "$file" | cut -d' ' -f1)
+                  jq -e --arg file "$file" --arg digest "sha256:$hash" \
+                    'any(.assets[]; .name==$file and .digest==$digest and .state=="uploaded")' \
+                    "$RUNNER_TEMP/updated.json" >/dev/null
+                done
+                next=$(jq -er '.assets[] | select(.name=="SHA256SUMS.next") | .id' "$RUNNER_TEMP/updated.json")
+                gh api --silent -X PATCH "$asset/949953756" -f name=SHA256SUMS.previous
+                if ! gh api --silent -X PATCH "$asset/$next" -f name=SHA256SUMS; then
+                  gh api --silent -X PATCH "$asset/949953756" -f name=SHA256SUMS
+                  exit 1
+                fi
+                printf '\n[Исходники этих сборок](https://github.com/%s/tree/%s)\n' "$GH_REPO" "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
+                gh release edit "$tag" --title "Расширенный брокерский отчет $tag" --notes-file "$RUNNER_TEMP/notes.md"
+                # Remove only the previous five asset IDs after verifying the replacements.
+                for id in 949953753 949953757 949953758 949953760 949953756; do
+                  gh api --silent -X DELETE "$asset/$id"
+                done
+                exit 0
+              fi
               echo "Release already exists. Preserving its assets."
               exit 0
             fi
@@ -198,6 +233,6 @@ jobs:
             [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "Tag already belongs to a different commit" >&2; exit 1; }
           fi
           gh release create "$tag" "${files[@]}" SHA256SUMS \
-            --target "$GITHUB_SHA" --title "TradeDiary $VERSION · macOS, Windows, Linux" \
+            --target "$GITHUB_SHA" --title "Расширенный брокерский отчет $tag" \
             --notes-file "$RUNNER_TEMP/notes.md"
           gh release view "$tag" --json assets,url --jq '{url, files: [.assets[].name]}'

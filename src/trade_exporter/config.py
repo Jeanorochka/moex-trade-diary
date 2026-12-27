@@ -15,7 +15,13 @@ def report_dir(path: Path, relative_to: Path | None = None) -> Path:
     if path.is_absolute():
         return path
     if sys.platform == "darwin" and getattr(sys, "frozen", False):
-        return Path.home() / "TradeDiary" / path
+        home = Path.home()
+        current = home / "BrokerReport"
+        legacy = home / "TradeDiary"
+        # Continue using the same report tree after an upgrade without moving files.
+        if not current.is_dir() and legacy.is_dir():
+            return legacy / path
+        return current / path
     return relative_to / path if relative_to is not None else path
 
 

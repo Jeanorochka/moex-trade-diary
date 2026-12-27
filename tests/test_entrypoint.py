@@ -38,7 +38,7 @@ def test_command_arguments_keep_the_console_workflow(monkeypatch):
 def test_macos_bundle_uses_user_settings_and_embedded_defaults(tmp_path, monkeypatch):
     from trade_exporter import cli
 
-    bundle = tmp_path / "TradeDiary.app" / "Contents"
+    bundle = tmp_path / "BrokerReport.app" / "Contents"
     resources = bundle / "Resources"
     resources.mkdir(parents=True)
     (resources / "config.toml").write_text('[app]\nbroker = "auto"\n', encoding="utf-8")
@@ -46,7 +46,7 @@ def test_macos_bundle_uses_user_settings_and_embedded_defaults(tmp_path, monkeyp
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(resources), raising=False)
-    monkeypatch.setattr(sys, "executable", str(bundle / "MacOS" / "TradeDiary"))
+    monkeypatch.setattr(sys, "executable", str(bundle / "MacOS" / "BrokerReport"))
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(sys, "argv", [sys.executable, "-psn_0_12345"])
     module = entrypoint()
@@ -66,7 +66,31 @@ def test_macos_bundle_uses_user_settings_and_embedded_defaults(tmp_path, monkeyp
     argv = gui.build_export_args(
         "finam", "demo", "01.01.25", "02.01.25", "100", config_path=settings / "config.toml",
     )
-    assert Path(argv[argv.index("--output-dir") + 1]) == (home / "TradeDiary" / "exports").resolve()
+    assert Path(argv[argv.index("--output-dir") + 1]) == (home / "BrokerReport" / "exports").resolve()
+
+
+@pytest.mark.parametrize("folder", ["exports", "analytics"])
+def test_macos_report_directory_upgrade(tmp_path, monkeypatch, folder):
+    from trade_exporter.config import report_dir
+
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    current = tmp_path / "BrokerReport"
+    legacy = tmp_path / "TradeDiary"
+    relative = Path(folder)
+    legacy.touch()
+    assert report_dir(relative) == current / folder
+    legacy.unlink()
+    (legacy / folder).mkdir(parents=True)
+    old_report = legacy / folder / "existing.xlsx"
+    old_report.write_bytes(b"sample")
+    assert report_dir(relative) == legacy / folder
+    assert not current.exists()
+    (current / folder).mkdir(parents=True)
+    assert report_dir(relative) == current / folder
+    assert report_dir(old_report) == old_report
+    assert old_report.read_bytes() == b"sample"
 
 
 def test_windowed_macos_analysis_writes_outside_source_directory(tmp_path, monkeypatch):
@@ -81,7 +105,7 @@ def test_windowed_macos_analysis_writes_outside_source_directory(tmp_path, monke
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "platform", "darwin")
-    monkeypatch.setattr(sys, "argv", ["TradeDiary", "--analyze", str(source)])
+    monkeypatch.setattr(sys, "argv", ["BrokerReport", "--analyze", str(source)])
     with monkeypatch.context() as streams:
         streams.setattr(sys, "stdout", None)
         streams.setattr(sys, "stderr", None)
@@ -92,7 +116,7 @@ def test_windowed_macos_analysis_writes_outside_source_directory(tmp_path, monke
             sys.stdout.close()
             sys.stderr.close()
     assert list(source_dir.iterdir()) == [source]
-    result = tmp_path / "TradeDiary" / "analytics"
+    result = tmp_path / "BrokerReport" / "analytics"
     assert {file.suffix for file in result.iterdir()} == {".json", ".xlsx"}
 
 
@@ -100,7 +124,7 @@ def test_self_test_opens_both_windows_without_user_credentials(monkeypatch):
     from trade_exporter.ui.windows import ExportWindow
 
     module = entrypoint()
-    monkeypatch.setattr(sys, "argv", ["TradeDiary", "--self-test"])
+    monkeypatch.setattr(sys, "argv", ["BrokerReport", "--self-test"])
     monkeypatch.setattr(gui, "create_broker", lambda *args: pytest.fail("self-test used a broker"))
     monkeypatch.setattr(ExportWindow, "prompt_for_tokens", lambda *args: pytest.fail("self-test asked for tokens"))
     monkeypatch.setattr("trade_exporter.ui.windows.load_tokens", lambda *args: pytest.fail("read credentials"))
