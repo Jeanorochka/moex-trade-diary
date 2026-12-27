@@ -263,7 +263,7 @@ def _check_gui(application) -> None:
             raise RuntimeError(f"Missing or invalid icon: {name}")
 
     with TemporaryDirectory(prefix="diary-check-") as directory:
-        root = Path(directory)
+        root = Path(directory).resolve()
         if getattr(sys, "frozen", False):
             load_config(root / "config.toml")  # Check the embedded fallback.
         config = '[app]\ntimezone = "Europe/Moscow"\n'

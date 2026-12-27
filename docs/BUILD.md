@@ -31,7 +31,7 @@ The build script opens both windows in a test profile, analyzes a sample CSV and
 
 ## Releases
 
-Update the project version in `pyproject.toml`, refresh `uv.lock`, and add a new `docs/releases/vX.Y.Z.md` with links for all four packages and `SHA256SUMS`. Update the download links in each README. A push to main adding those notes triggers publication only after all four native builds pass. A matching version tag or the manual publish option on main can also trigger a release. Existing releases are preserved.
+Update the project version in `pyproject.toml`, refresh `uv.lock`, and add a new `docs/releases/vX.Y.Z.md` with links for all four packages and `SHA256SUMS`. Update the download links in each README. A push to main adding or updating the notes for an unpublished version triggers publication only after all four native builds pass. A matching version tag or the manual publish option on main can also trigger a release. Existing releases are preserved.
 
 ## macOS paths
 

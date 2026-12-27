@@ -49,7 +49,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED" == true ]]; then
               release=true
             elif [[ "$GITHUB_EVENT_NAME" == push && -s "$notes" ]] &&
-                 git diff --name-only --diff-filter=A HEAD^ HEAD -- "$notes" | grep -Fxq "$notes"; then
+                 git diff --name-only --diff-filter=AM HEAD^ HEAD -- "$notes" | grep -Fxq "$notes"; then
               release=true
             fi
           fi
@@ -190,12 +190,12 @@ jobs:
           done
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
           if grep -Fqx "refs/tags/$tag" <<< "$refs"; then
-            tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
-            [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "Tag already belongs to a different commit" >&2; exit 1; }
             if gh release view "$tag" >/dev/null 2>&1; then
               echo "Release already exists. Preserving its assets."
               exit 0
             fi
+            tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+            [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "Tag already belongs to a different commit" >&2; exit 1; }
           fi
           gh release create "$tag" "${files[@]}" SHA256SUMS \
             --target "$GITHUB_SHA" --title "TradeDiary $VERSION · macOS, Windows, Linux" \

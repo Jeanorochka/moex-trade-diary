@@ -155,7 +155,23 @@ class ExcelExporter:
             metadata = ({"portfolio_period": portfolio_period} if portfolio_period is not None else {}) | ({"risk": risk} if risk is not None else {})
             sheets["Параметры расчёта"] = analysis_metadata(metadata)
             options["Параметры расчёта"] = {"column_widths": {0: 40, 1: 80}}
-        return write_workbook(path, sheets, sheet_options=options)
+        # Multiple exports can share one clock tick on Windows. Reserve the
+        # destination atomically, including when another process is exporting.
+        path.parent.mkdir(parents=True, exist_ok=True)
+        candidate = path
+        suffix = 1
+        while True:
+            try:
+                candidate.touch(exist_ok=False)
+                break
+            except FileExistsError:
+                suffix += 1
+                candidate = path.with_stem(f"{path.stem}_{suffix}")
+        try:
+            return write_workbook(candidate, sheets, sheet_options=options)
+        except Exception:
+            candidate.unlink(missing_ok=True)
+            raise
 
     def _new_file_path(
         self,

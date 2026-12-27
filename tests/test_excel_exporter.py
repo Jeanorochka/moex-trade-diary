@@ -68,10 +68,18 @@ def test_excel_has_exact_base_columns_and_ddmmyy_date(tmp_path):
     assert frame.schema["дата"] == pl.String
 
 
-def test_every_export_gets_a_new_filename(tmp_path):
+def test_every_export_gets_a_new_filename(tmp_path, monkeypatch):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 9, 11, 12, 0, 0, tzinfo=tz)
+
+    monkeypatch.setattr("trade_exporter.exporters.excel.datetime", FixedClock)
     exporter = ExcelExporter(tmp_path, include_summary_sheet=False)
     first = export(exporter)
-    second = export(exporter)
+    original = first.read_bytes()
+    second = export(exporter, trades=[])
+    assert first.read_bytes() == original
     assert first != second
     assert first.exists()
     assert second.exists()
