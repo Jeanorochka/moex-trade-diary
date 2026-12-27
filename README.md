@@ -1,17 +1,17 @@
-# TradeDiary · Дневник сделок на MOEX
+# Расширенный брокерский отчет
 
 **Русский** · [English](README.en.md) · [简体中文](README.zh-CN.md)
 
-Выгружайте сделки из Финама, Т-Банка и БКС или откройте готовый файл без подключения к брокеру. TradeDiary покажет комиссии, результат по каждому инструменту, открытые позиции и динамику сделок.
+Выгружайте сделки из Финама, Т-Банка и БКС или откройте готовый файл без подключения к брокеру. В отчёте вы увидите комиссии, результат по каждому инструменту, открытые позиции и динамику сделок.
 
 ## Скачать [v6.1.0](https://github.com/Jeanorochka/moex-trade-diary/releases/tag/v6.1.0)
 
 | Система | Установка |
 | --- | --- |
-| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/TradeDiary-6.1.0-macOS-arm64.dmg) | Откройте DMG и перетащите TradeDiary в «Программы». |
-| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/TradeDiary-6.1.0-macOS-x86_64.dmg) | Откройте DMG и перетащите TradeDiary в «Программы». |
-| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/TradeDiary-6.1.0-Windows-x64.zip) | Распакуйте ZIP и откройте `TradeDiary.exe`. |
-| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/TradeDiary-6.1.0-Linux-x86_64.tar.gz) | Распакуйте архив и запустите `./TradeDiary`. |
+| [macOS 15+ · Apple Silicon](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-arm64.dmg) | Откройте DMG и перетащите BrokerReport в «Программы». |
+| [macOS 14+ · Intel](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-macOS-x86_64.dmg) | Откройте DMG и перетащите BrokerReport в «Программы». |
+| [Windows x64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Windows-x64.zip) | Распакуйте ZIP и откройте `BrokerReport.exe`. |
+| [Linux x86_64](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/BrokerReport-6.1.0-Linux-x86_64.tar.gz) | Распакуйте архив и запустите `./BrokerReport`. |
 
 [Контрольные суммы SHA-256](https://github.com/Jeanorochka/moex-trade-diary/releases/download/v6.1.0/SHA256SUMS) · [Все релизы](https://github.com/Jeanorochka/moex-trade-diary/releases) · [Сборка из исходников](docs/BUILD.md)
 
@@ -21,13 +21,57 @@
 
 Нажмите **«Пропустить» → «Аналитика файла»**. Выберите XLSX, CSV или TSV и нажмите **«Рассчитать аналитику»**. Для примера возьмите [demo.csv](docs/demo.csv) и укажите начальный капитал 250 000 ₽. На снимке показаны эти 12 тестовых сделок.
 
+<details>
+<summary>Показать demo.csv и результат по каждому инструменту</summary>
+
+В каждой строке одна сделка. `gross_pnl` — результат всей сделки до комиссии, `commission` — комиссия в рублях.
+
+```csv
+date,ticker,entry_price,exit_price,gross_pnl,commission
+2026-03-02,SBER,300,306,1200,24
+2026-03-03,MOEX,185,188,600,15
+2026-03-04,LKOH,5900,5840,-600,22
+2026-03-05,GAZP,130,128,-400,14
+2026-03-06,YDEX,4400,4470,1400,28
+2026-03-10,SBER,306,303,-300,16
+2026-03-11,ROSN,420,427,700,17
+2026-03-12,MOEX,188,192,800,16
+2026-03-13,LKOH,5840,5910,700,19
+2026-03-16,YDEX,4470,4500,600,20
+2026-03-17,GAZP,128,127,-200,12
+2026-03-18,ROSN,427,432,500,18
+```
+
+**Внизу отчёта Excel — результат по активам, ₽**
+
+| Тикер | Закрыто | Открыто | Итого |
+| --- | ---: | ---: | ---: |
+| GAZP | −626 | 0 | −626 |
+| LKOH | +59 | 0 | +59 |
+| SBER | +860 | 0 | +860 |
+| ROSN | +1165 | 0 | +1165 |
+| MOEX | +1369 | 0 | +1369 |
+| YDEX | +1952 | 0 | +1952 |
+
+Комиссий всего — **221 ₽**. Они уже учтены в результате.
+
+</details>
+
+**Итоги отчёта за 2–18 марта 2026 года**
+
+| Сделок | Прибыльных | Убыточных | До комиссий | Комиссии | Чистый результат |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 | 8 | 4 | 5 000 ₽ | 221 ₽ | **+4 779 ₽** |
+
+Прибыльны **66,67%** сделок. Результат после комиссий составляет **+1,91%** от начальных 250 000 ₽. Сводку рассчитывает приложение, в исходном CSV только сделки.
+
 ![Аналитика тестовых сделок с комиссиями и результатом по инструментам](docs/analysis.png)
 
 ## Получить отчёт от брокера
 
 1. Откройте настройки шестерёнкой справа вверху. Добавьте токен брокера. Для БКС нужен refresh-токен с правами чтения.
 2. Выберите брокера, нажмите **«Загрузить счета»**, укажите счёт, период и начальный капитал. Проверьте пополнения и выводы.
-3. Выберите папку для выгрузки. На Mac по умолчанию используется `~/TradeDiary/exports`.
+3. Выберите папку для выгрузки. На Mac при первой установке это `~/BrokerReport/exports`. При обновлении сохраняется прежняя папка отчётов.
 
 В отчёте Excel все сделки и показатели собраны на одном листе с разбиением на страницы A4 при печати. Для повторного анализа оставьте рядом с XLSX одноимённый JSON. В нём есть исходные данные брокера.
 

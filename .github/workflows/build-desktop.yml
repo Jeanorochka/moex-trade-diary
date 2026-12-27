@@ -167,7 +167,6 @@ jobs:
         working-directory: packages
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.number }}
         shell: bash
@@ -192,40 +191,6 @@ jobs:
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
           if grep -Fqx "refs/tags/$tag" <<< "$refs"; then
             if gh release view "$tag" >/dev/null 2>&1; then
-              # One-time in-place rename of the existing 6.1.0 downloads.
-              # Leave the public tag, release ID and earlier releases untouched.
-              if [[ "$tag" == v6.1.0 && "$GITHUB_REPOSITORY" == Jeanorochka/moex-trade-diary &&
-                    "$GITHUB_REF" == refs/heads/main && "$BEFORE" == aa6c9a72e7f6c8adb0e18f29e0e9938aaf9221fb ]]; then
-                release="repos/$GH_REPO/releases/499112172"
-                asset="repos/$GH_REPO/releases/assets"
-                gh api "$release" > "$RUNNER_TEMP/previous.json"
-                jq -e '(.tag_name == "v6.1.0") and (.immutable == false) and
-                  (.name == "TradeDiary 6.1.0 · macOS, Windows, Linux") and
-                  ([.assets[].id] | sort == [949953753,949953756,949953757,949953758,949953760])' \
-                  "$RUNNER_TEMP/previous.json" >/dev/null
-                cp SHA256SUMS SHA256SUMS.next
-                gh release upload "$tag" "${files[@]}" SHA256SUMS.next
-                gh api "$release" > "$RUNNER_TEMP/updated.json"
-                for file in "${files[@]}" SHA256SUMS.next; do
-                  hash=$(sha256sum "$file" | cut -d' ' -f1)
-                  jq -e --arg file "$file" --arg digest "sha256:$hash" \
-                    'any(.assets[]; .name==$file and .digest==$digest and .state=="uploaded")' \
-                    "$RUNNER_TEMP/updated.json" >/dev/null
-                done
-                next=$(jq -er '.assets[] | select(.name=="SHA256SUMS.next") | .id' "$RUNNER_TEMP/updated.json")
-                gh api --silent -X PATCH "$asset/949953756" -f name=SHA256SUMS.previous
-                if ! gh api --silent -X PATCH "$asset/$next" -f name=SHA256SUMS; then
-                  gh api --silent -X PATCH "$asset/949953756" -f name=SHA256SUMS
-                  exit 1
-                fi
-                printf '\n[Исходники этих сборок](https://github.com/%s/tree/%s)\n' "$GH_REPO" "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
-                gh release edit "$tag" --title "Расширенный брокерский отчет $tag" --notes-file "$RUNNER_TEMP/notes.md"
-                # Remove only the previous five asset IDs after verifying the replacements.
-                for id in 949953753 949953757 949953758 949953760 949953756; do
-                  gh api --silent -X DELETE "$asset/$id"
-                done
-                exit 0
-              fi
               echo "Release already exists. Preserving its assets."
               exit 0
             fi
