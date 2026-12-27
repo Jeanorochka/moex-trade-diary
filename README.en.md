@@ -19,7 +19,20 @@ Windows builds are unsigned. The Mac app is signed ad hoc and has no Apple notar
 
 ## Try it offline
 
-### Sample CSV with a summary
+### Sample Excel report
+
+**[Download the Excel report](https://github.com/Jeanorochka/moex-trade-diary/raw/refs/heads/main/docs/demo.xlsx)** · [JSON for reopening the report](docs/demo.json)
+
+BrokerReport exported this workbook from 12 simulated trades on 2–18 March 2026. The account started with ₽250,000, had no deposits or withdrawals and ended with all positions closed.
+
+Page two shows the 17-day return, its annualized equivalent and XIRR. The annualized rate extrapolates the short sample. Drawdown and VaR are estimates based on trading results.
+
+![Page two of the exported workbook with portfolio metrics, annualized returns and results by instrument](docs/demo-portfolio.png)
+
+Excel only needs the XLSX file. To reopen the report in BrokerReport, save `demo.xlsx` and `demo.json` in the same folder. Select **Пропустить** (Skip) → **Аналитика файла** (File analysis), open `demo.xlsx` and click **Рассчитать аналитику** (Analyze).
+
+<details>
+<summary>CSV with subtotals and source trades</summary>
 
 [demo.csv](docs/demo.csv) contains individual trades (`TRADE`), totals by ticker (`SUBTOTAL`) and a grand total (`TOTAL`). The `net_pnl` column shows the result after fees in rubles.
 
@@ -46,9 +59,11 @@ SUBTOTAL,,GAZP,,,-600,26,-626,2,0,2,0.00%
 TOTAL,,,,,5000,221,4779,12,8,4,66.67%
 ```
 
-To reproduce the results, select **Пропустить** (Skip) → **Аналитика файла** (File analysis). Open the [source trades](docs/demo-trades.csv), enter 250000 as starting capital and select **Рассчитать аналитику** (Analyze).
+To analyze trades alone, open the [source CSV](docs/demo-trades.csv) and enter 250000 as starting capital. This input contains no account valuations or cash flow history.
 
 ![Trade results by instrument for 12 sample trades](docs/analysis.png)
+
+</details>
 
 ## Broker reports
 

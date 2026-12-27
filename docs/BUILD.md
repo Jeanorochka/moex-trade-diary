@@ -18,7 +18,13 @@ For headless tests set `QT_QPA_PLATFORM=offscreen`. To analyze the included exam
 uv run --no-sync python main.py --analyze docs/demo-trades.csv --starting-capital 250000 --output-dir analytics
 ```
 
-Run `uv run --no-sync python docs/generate_demo.py` after changing the sample trades. It writes the trade rows, ticker subtotals and grand total from the application’s analysis to [demo.csv](demo.csv) and updates the CSV block in each README. Use [demo-trades.csv](demo-trades.csv) as the input for version 6.1.0, which treats every row as a trade.
+## Refresh the example
+
+Run `uv run --no-sync python docs/generate_demo.py` from the repository root. The script analyzes [demo-trades.csv](demo-trades.csv), generates the CSV preview and calls the desktop exporter for [demo.xlsx](demo.xlsx) and [demo.json](demo.json). Only the broker snapshot is simulated. The account starts with ₽250,000, has no external flows and ends with all positions closed. Risk estimates use daily trading results.
+
+To verify the export in a packaged build, keep the XLSX and JSON together and run `BrokerReport --analyze docs/demo.xlsx --starting-capital 250000 --output-dir analytics`. The app uses the JSON to recover portfolio data. The CSV alone contains only trades.
+
+After regenerating the workbook, refresh [the preview](demo-portfolio.png) from the second printed page of the XLSX. Check the page layout and the calculated rates before publishing the sample.
 
 ## Desktop packages
 
