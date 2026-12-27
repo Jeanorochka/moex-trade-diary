@@ -21,8 +21,7 @@ Windows builds are unsigned. The Mac app is signed ad hoc and has no Apple notar
 
 Choose **Пропустить** (Skip) → **Аналитика файла** (File analysis). Open [demo.csv](docs/demo.csv), enter 250000 as starting capital and click **Рассчитать аналитику** (Analyze).
 
-<details>
-<summary>Preview demo.csv and the net result by instrument</summary>
+### Sample CSV
 
 Each row represents one trade. `gross_pnl` is the full trade result before fees. `commission` is the fee in rubles.
 
@@ -42,28 +41,21 @@ date,ticker,entry_price,exit_price,gross_pnl,commission
 2026-03-18,ROSN,427,432,500,18
 ```
 
-**Results by instrument at the bottom of the Excel report, RUB**
+### CSV summary
 
-| Ticker | Closed | Open | Total |
-| --- | ---: | ---: | ---: |
-| GAZP | −626 | 0 | −626 |
-| LKOH | +59 | 0 | +59 |
-| SBER | +860 | 0 | +860 |
-| ROSN | +1165 | 0 | +1165 |
-| MOEX | +1369 | 0 | +1369 |
-| YDEX | +1952 | 0 | +1952 |
+Of the 12 trades on 2–18 March 2026, 8 were profitable (66.67%) and 4 lost money. Net profit was **₽4,779**, or **1.91%** of the initial ₽250,000.
 
-Total fees of **₽221** are already included in the results.
+| Ticker | Trades | Gross | Fees | Closed | Open | Net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GAZP | 2 | −600 | 26 | −626 | 0 | −626 |
+| LKOH | 2 | 100 | 41 | +59 | 0 | +59 |
+| SBER | 2 | 900 | 40 | +860 | 0 | +860 |
+| ROSN | 2 | 1,200 | 35 | +1,165 | 0 | +1,165 |
+| MOEX | 2 | 1,400 | 31 | +1,369 | 0 | +1,369 |
+| YDEX | 2 | 2,000 | 48 | +1,952 | 0 | +1,952 |
+| **Total** | **12** | **5,000** | **221** | **+4,779** | **0** | **+4,779** |
 
-</details>
-
-**Report summary for 2–18 March 2026**
-
-| Trades | Winners | Losers | Gross result | Fees | Net result |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 12 | 8 | 4 | ₽5,000 | ₽221 | **+₽4,779** |
-
-**66.67%** of trades were profitable. Net profit was **1.91%** of the initial ₽250,000. The app calculates the summary from the trade rows in the CSV.
+All amounts are in rubles. Closed, open and net results already include fees. [Summary CSV](docs/demo-summary.csv)
 
 ![Trade results by instrument for 12 sample trades](docs/analysis.png)
 
