@@ -1,4 +1,4 @@
-"""Export the native demo report and refresh the CSV preview in each README."""
+"""Export the native demo report and the standalone CSV example."""
 import csv
 from datetime import datetime, time, timedelta
 from decimal import Decimal
@@ -21,7 +21,6 @@ from trade_exporter.services.risk import analyze_result_risk
 
 CAPITAL = Decimal("250000")
 DOCS = Path(__file__).resolve().parent
-READMES = ("README.md", "README.en.md", "README.zh-CN.md")
 FIELDS = (
     "type", "date", "ticker", "entry_price", "exit_price", "gross_pnl",
     "commission", "net_pnl", "trades", "wins", "losses", "win_rate",
@@ -91,11 +90,6 @@ def main():
     export_demo(DOCS / "demo-trades.csv", DOCS)
     sample = render_csv(DOCS / "demo-trades.csv")
     (DOCS / "demo.csv").write_text(sample, encoding="utf-8", newline="\n")
-    for name in READMES:
-        path = DOCS.parent / name
-        before, block = path.read_text(encoding="utf-8").split("```csv\n")
-        _, after = ("\n" + block).split("\n```\n", 1)
-        path.write_text(f"{before}```csv\n{sample}```\n{after}", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

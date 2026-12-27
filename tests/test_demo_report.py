@@ -38,7 +38,9 @@ def test_demo_portfolio_export_matches_published_example(tmp_path):
             assert float(values["E48"]) == pytest.approx(annualized)
             assert all(float(values[cell]) > 0 for cell in ("E42", "E43", "E44"))
 
-    for name in generate["READMES"]:
+
+def test_readmes_link_to_the_published_report_and_screenshots():
+    for name in ("README.md", "README.en.md", "README.zh-CN.md"):
         readme = (ROOT / name).read_text(encoding="utf-8")
         for file in ("demo.xlsx", "demo.json"):
             assert f"docs/{file}" in readme
